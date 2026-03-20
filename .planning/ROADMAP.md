@@ -35,8 +35,8 @@
 **Plans:** 2/2 plans complete
 
 Plans:
-- [ ] 01-01-PLAN.md — Scaffold Express + React monorepo, install all libraries, create upload form and smoke test
-- [ ] 01-02-PLAN.md — Docker + Nginx deployment stack with 50M upload limit
+- [x] 01-01-PLAN.md — Scaffold Express + React monorepo, install all libraries, create upload form and smoke test
+- [x] 01-02-PLAN.md — Docker + Nginx deployment stack with 50M upload limit
 
 ---
 
@@ -55,7 +55,12 @@ Plans:
   4. Extracted PO data displays all 11 required fields correctly from at least 2 structurally different sample PO PDFs
   5. Extracted Excel data matches the template's actual column layout with no field-position drift
 
-**Plans**: TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Type definitions, normalize utility, and PDF PO extractor with tests
+- [ ] 02-02-PLAN.md — Excel schedule parser with header-based column mapping and tests
+- [ ] 02-03-PLAN.md — Wire extractors into upload route, frontend per-file status display
 
 ---
 
@@ -101,7 +106,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 2/2 | Complete    | 2026-03-20 |
-| 2. File Parsing | 0/? | Not started | - |
+| 2. File Parsing | 0/3 | Planning complete | - |
 | 3. Reconciliation and Date Codes | 0/? | Not started | - |
 | 4. Output, Download, and Integration | 0/? | Not started | - |
 
