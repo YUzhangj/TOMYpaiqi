@@ -32,7 +32,11 @@
   3. ExcelJS, pdfjs-dist (or pdf-parse), chinese-days, multer, and date-fns are installed and importable in the project
   4. A minimal upload form renders in the browser (foundation for Phase 2 work)
 
-**Plans**: TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Scaffold Express + React monorepo, install all libraries, create upload form and smoke test
+- [ ] 01-02-PLAN.md — Docker + Nginx deployment stack with 50M upload limit
 
 ---
 
@@ -96,7 +100,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/? | Not started | - |
+| 1. Foundation | 0/2 | Planning complete | - |
 | 2. File Parsing | 0/? | Not started | - |
 | 3. Reconciliation and Date Codes | 0/? | Not started | - |
 | 4. Output, Download, and Integration | 0/? | Not started | - |
