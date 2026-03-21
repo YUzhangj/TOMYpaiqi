@@ -12,7 +12,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **FILE-01**: User can upload multiple PDF PO files in one session
 - [x] **FILE-02**: System extracts text data from PDF POs (text-selectable PDFs)
 - [ ] **FILE-03**: User can upload existing Excel scheduling template
-- [ ] **FILE-04**: System reads and parses Excel template preserving structure
+- [x] **FILE-04**: System reads and parses Excel template preserving structure
 - [ ] **FILE-05**: User sees processing progress and status feedback during parsing
 
 ### 核对比对
@@ -80,7 +80,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FILE-01 | Phase 2 | Pending |
 | FILE-02 | Phase 2 | Complete |
 | FILE-03 | Phase 2 | Pending |
-| FILE-04 | Phase 2 | Pending |
+| FILE-04 | Phase 2 | Complete |
 | FILE-05 | Phase 2 | Pending |
 | COMP-01 | Phase 3 | Pending |
 | COMP-02 | Phase 3 | Pending |
