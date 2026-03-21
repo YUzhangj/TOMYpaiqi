@@ -49,6 +49,15 @@ export interface ProcessResponse {
     rowCount: number
     error?: string
   } | null
+  reconciliation?: {
+    matchedCount: number
+    unmatchedCount: number
+    ambiguousCount: number
+    mismatchedFieldCount: number
+    errors: string[]
+  }
+  outputReady?: boolean
+  sessionId?: string
 }
 
 export interface FieldMismatch {
