@@ -41,11 +41,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### 日期码
 
-- [ ] **DATE-01**: System generates date code in format: month letter + day + 2-digit year + factory code (e.g., D1526RR02)
-- [ ] **DATE-02**: Month letters: A=Jan, B=Feb, C=Mar, D=Apr, E=May, F=Jun, G=Jul, H=Aug, I=Sep, J=Oct, K=Nov, L=Dec
-- [ ] **DATE-03**: Date code date is calculated as PO走货期 minus 1 month
-- [ ] **DATE-04**: If calculated date falls on weekend or Chinese public holiday, roll back to nearest prior working day
-- [ ] **DATE-05**: Date code is auto-filled into the scheduling Excel output
+- [x] **DATE-01**: System generates date code in format: month letter + day + 2-digit year + factory code (e.g., D1526RR02)
+- [x] **DATE-02**: Month letters: A=Jan, B=Feb, C=Mar, D=Apr, E=May, F=Jun, G=Jul, H=Aug, I=Sep, J=Oct, K=Nov, L=Dec
+- [x] **DATE-03**: Date code date is calculated as PO走货期 minus 1 month
+- [x] **DATE-04**: If calculated date falls on weekend or Chinese public holiday, roll back to nearest prior working day
+- [x] **DATE-05**: Date code is auto-filled into the scheduling Excel output
 
 ### 平台
 
@@ -100,11 +100,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | OUT-02 | Phase 4 | Pending |
 | OUT-03 | Phase 4 | Pending |
 | OUT-04 | Phase 4 | Pending |
-| DATE-01 | Phase 3 | Pending |
-| DATE-02 | Phase 3 | Pending |
-| DATE-03 | Phase 3 | Pending |
-| DATE-04 | Phase 3 | Pending |
-| DATE-05 | Phase 3 | Pending |
+| DATE-01 | Phase 3 | Complete |
+| DATE-02 | Phase 3 | Complete |
+| DATE-03 | Phase 3 | Complete |
+| DATE-04 | Phase 3 | Complete |
+| DATE-05 | Phase 3 | Complete |
 | PLAT-01 | Phase 1 | Pending |
 | PLAT-02 | Phase 1 | Pending |
 

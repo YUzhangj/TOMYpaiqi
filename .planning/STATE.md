@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-last_updated: "2026-03-21T01:34:59.504Z"
+last_updated: "2026-03-21T07:32:50.407Z"
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
+  total_plans: 8
+  completed_plans: 6
   percent: 100
 ---
 
@@ -30,13 +30,13 @@ progress:
 
 ## Current Position
 
-**Phase:** 2 - File Parsing
-**Plan:** 02-03 Tasks 1+2 complete, checkpoint:human-verify pending (Task 3)
-**Status:** Ready to plan
+**Phase:** 3 - Reconciliation and Date Codes
+**Plan:** 03-01 complete
+**Status:** In progress
 
 ```
-Progress: [██████████] 100% complete (plans)
-Phase 1 [DONE] → Phase 2 [2/3 tasks DONE, awaiting checkpoint] → Phase 3 [----] → Phase 4 [----]
+Progress: [████████░░] 75% complete (plans)
+Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [1/? in progress] → Phase 4 [----]
 ```
 
 ---
@@ -47,7 +47,7 @@ Phase 1 [DONE] → Phase 2 [2/3 tasks DONE, awaiting checkpoint] → Phase 3 [--
 |-------|------|--------|
 | 1. Foundation | Web app accessible via browser, libraries locked in | Done |
 | 2. File Parsing | PDF and Excel extraction pipeline working | In progress (02-03 checkpoint pending) |
-| 3. Reconciliation and Date Codes | Comparison engine + date code generation | Not started |
+| 3. Reconciliation and Date Codes | Comparison engine + date code generation | In progress (03-01 done) |
 | 4. Output, Download, and Integration | Factory-split ZIP download + summary report | Not started |
 
 ---
@@ -72,6 +72,8 @@ Phase 1 [DONE] → Phase 2 [2/3 tasks DONE, awaiting checkpoint] → Phase 3 [--
 | unwrapCellValue for formula cells | ExcelJS returns { formula, result } objects for 外箱/总箱数/数量; must extract .result to get numbers |
 | app.listen(0) with Node fetch for integration tests | supertest not installed; Node 24 has native fetch; random port avoids conflicts |
 | Frontend-local type definitions | Frontend does not share server types directly; duplication acceptable without a shared package |
+| Feb 28 2026 is a makeup Saturday workday | chinese-days treats Spring Festival makeup Saturdays as workdays — Mar 31 - 1 month stays on Feb 28, no rollback |
+| findWorkday(-1, x) is exclusive | Always call isWorkday(x) first; only call findWorkday if result is not a workday to avoid off-by-one rollback |
 
 ### Open Questions
 
@@ -109,6 +111,7 @@ None currently.
 | Phase 02-file-parsing P01 | 5 | 2 tasks | 5 files |
 | Phase 02-file-parsing P02 | 110 | 1 tasks | 2 files |
 | Phase 02-file-parsing P03 | 5 | 2 tasks | 4 files |
+| Phase 03-reconciliation-and-date-codes P01 | 2 | 1 tasks | 2 files |
 
 ## Session Continuity
 
@@ -131,4 +134,4 @@ None currently.
 ---
 
 *State initialized: 2026-03-20*
-*Last updated: 2026-03-21 after completing 02-03 Tasks 1+2 (route wiring and frontend status display); awaiting checkpoint:human-verify for Task 3*
+*Last updated: 2026-03-21 after completing 03-01 (date code generator with TDD); all 10 DATE-01 through DATE-05 tests passing; 51/51 total tests passing*
