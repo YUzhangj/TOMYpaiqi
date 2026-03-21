@@ -29,7 +29,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **COMP-10**: System compares 总箱数 field between PO and schedule
 - [x] **COMP-11**: System compares PO走货期 field between PO and schedule
 - [x] **COMP-12**: System compares 箱唛资料 field between PO and schedule
-- [ ] **COMP-13**: Mismatched cells are highlighted with red background in output Excel
+- [x] **COMP-13**: Mismatched cells are highlighted with red background in output Excel
 - [x] **COMP-14**: POs without matching schedule rows are flagged as unmatched
 
 ### 分类输出
@@ -94,7 +94,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMP-10 | Phase 3 | Complete |
 | COMP-11 | Phase 3 | Complete |
 | COMP-12 | Phase 3 | Complete |
-| COMP-13 | Phase 3 | Pending |
+| COMP-13 | Phase 3 | Complete |
 | COMP-14 | Phase 3 | Complete |
 | OUT-01 | Phase 4 | Pending |
 | OUT-02 | Phase 4 | Pending |

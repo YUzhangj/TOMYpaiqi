@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-last_updated: "2026-03-21T07:39:12.740Z"
+last_updated: "2026-03-21T07:58:26.713Z"
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 8
-  completed_plans: 7
-  percent: 75
+  completed_plans: 8
+  percent: 88
 ---
 
 # Project State: TOMY排期核对系统
@@ -31,12 +31,12 @@ progress:
 ## Current Position
 
 **Phase:** 3 - Reconciliation and Date Codes
-**Plan:** 03-02 complete
-**Status:** In progress
+**Plan:** 03-03 automated tasks complete; Task 3 checkpoint pending human verification
+**Status:** In progress (checkpoint)
 
 ```
-Progress: [█████████░] 88% complete (plans)
-Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [2/3 in progress] → Phase 4 [----]
+Progress: [██████████] 100% complete (plans)
+Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [3/3 automated done, checkpoint pending] → Phase 4 [----]
 ```
 
 ---
@@ -47,7 +47,7 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [2/3 in progress] → Phase 4 [---
 |-------|------|--------|
 | 1. Foundation | Web app accessible via browser, libraries locked in | Done |
 | 2. File Parsing | PDF and Excel extraction pipeline working | In progress (02-03 checkpoint pending) |
-| 3. Reconciliation and Date Codes | Comparison engine + date code generation | In progress (03-02 done) |
+| 3. Reconciliation and Date Codes | Comparison engine + date code generation | In progress (03-03 checkpoint pending) |
 | 4. Output, Download, and Integration | Factory-split ZIP download + summary report | Not started |
 
 ---
@@ -77,6 +77,9 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [2/3 in progress] → Phase 4 [---
 | Chinese identifiers in const declarations cause ReferenceError | V8 on this platform fails to parse `const货号Counts` — use ASCII variable names in const/let declarations |
 | 总箱数 always skipped in reconciler | COMP-10: field not present in PDF, comparison would always mismatch |
 | Composite key for reconciler index | normalize(tomyPO) + ":" + normalize(货号) — colon separator prevents false merges |
+| Status column added before row styling loop | statusColIdx = ws.columnCount + 1 computed once before any row iteration — stable throughout |
+| One-time download for session buffer | Buffer cleared from Map on GET /api/download/:sessionId to prevent memory growth |
+| Reconciliation failure is non-fatal | API returns 200 with parse results even if writeAnnotatedSchedule() throws |
 
 ### Open Questions
 
@@ -94,6 +97,8 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [2/3 in progress] → Phase 4 [---
 - [x] Execute plan 02-02 (Excel parser) — done, all 17 tests pass
 - [x] Execute plan 02-03 Tasks 1+2 (route wiring + frontend) — 41/41 tests passing
 - [ ] Complete plan 02-03 Task 3 (human-verify end-to-end in browser)
+- [x] Execute plan 03-03 Tasks 1+2 (excelWriter TDD + route wiring) — 90/90 tests passing
+- [ ] Complete plan 03-03 Task 3 (human-verify reconciliation end-to-end in browser)
 
 ### Blockers
 
@@ -116,6 +121,7 @@ None currently.
 | Phase 02-file-parsing P03 | 5 | 2 tasks | 4 files |
 | Phase 03-reconciliation-and-date-codes P01 | 2 | 1 tasks | 2 files |
 | Phase 03-reconciliation-and-date-codes P02 | 3 | 2 tasks | 4 files |
+| Phase 03-reconciliation-and-date-codes P03 | 3 | 2 tasks | 5 files |
 
 ## Session Continuity
 
@@ -138,4 +144,4 @@ None currently.
 ---
 
 *State initialized: 2026-03-20*
-*Last updated: 2026-03-21 after completing 03-02 (reconciliation engine with TDD); all 29 COMP tests passing; 80/80 total tests passing*
+*Last updated: 2026-03-21 after completing 03-03 Tasks 1+2 (annotated Excel writer + route wiring); 90/90 total tests passing; Task 3 checkpoint pending*
