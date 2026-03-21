@@ -109,6 +109,38 @@ function extractItems(text: string): POItem[] {
 }
 
 /**
+ * Extract QC/remarks text from the PDF for 箱唛資料 rule evaluation.
+ * Scans for common QC section indicators and captures the remainder of the text.
+ * Also scans the full text for TTT and EU shipment keywords.
+ */
+function extractQCInstructions(text: string): string {
+  // Try to find a dedicated QC / remarks section
+  const qcSectionPattern = /(?:QC\s+Instruction|Quality\s+Control|REMARKS?|MASTER\s+CARTON|INSTRUCTION)[\s\S]*/i
+  const sectionMatch = text.match(qcSectionPattern)
+  if (sectionMatch) {
+    return sectionMatch[0].trim()
+  }
+
+  // Fallback: look for TTT or EU shipments keywords and return surrounding context
+  const keywordPattern = /(?:TTT|For\s+EU\s+shipments?|欧盟).{0,500}/i
+  const kwMatch = text.match(keywordPattern)
+  if (kwMatch) {
+    return kwMatch[0].trim()
+  }
+
+  // Last resort: return the tail of the document (after the last item pattern)
+  // This ensures the downstream rules have something to scan
+  const lastItemPattern =
+    /[A-Z0-9]{2,}\s*\n\s*\d{2}-RR\s*\n\s*\d{1,2} \w+ \d{4}\s*\n\s*[\d,]+\s*\n(?:EA|SET|PC)/g
+  let lastIndex = 0
+  let m: RegExpExecArray | null
+  while ((m = lastItemPattern.exec(text)) !== null) {
+    lastIndex = m.index + m[0].length
+  }
+  return text.slice(lastIndex).trim()
+}
+
+/**
  * Extract PO data from a PDF buffer.
  *
  * @param buffer - The PDF file content as a Buffer
@@ -128,6 +160,9 @@ export async function extractPO(buffer: Buffer, filename: string): Promise<PODat
   // Extract all line items
   const items = extractItems(text)
 
+  // Extract QC/remarks text for 箱唛資料 rule evaluation
+  const qcInstructions = extractQCInstructions(text)
+
   return {
     tomyPO,
     customerPO,
@@ -136,5 +171,6 @@ export async function extractPO(buffer: Buffer, filename: string): Promise<PODat
     destCountry,
     items,
     sourceFile: filename,
+    qcInstructions,
   }
 }

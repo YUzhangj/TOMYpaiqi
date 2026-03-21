@@ -14,6 +14,7 @@ export interface POData {
   destCountry: string       // Port of Discharge / Destination Country (English)
   items: POItem[]           // One per SKU line in the PO
   sourceFile: string        // Original filename
+  qcInstructions: string    // Full QC/remarks text from PDF (for 箱唛資料 rule evaluation)
 }
 
 export interface ScheduleRow {
@@ -48,4 +49,27 @@ export interface ProcessResponse {
     rowCount: number
     error?: string
   } | null
+}
+
+export interface FieldMismatch {
+  field: string           // column name: "货号", "PO走货期", etc.
+  scheduleValue: unknown  // value in schedule cell (stays in cell)
+  poValue: unknown        // value from PO (shown in Excel comment)
+}
+
+export interface RowMatchResult {
+  scheduleRowIndex: number
+  tomyPO: string
+  货号: string
+  status: 'matched' | 'unmatched' | 'ambiguous'
+  mismatches: FieldMismatch[]
+  dateCode: string | null
+  sourceFile: string
+}
+
+export interface ReconciliationResult {
+  matched: RowMatchResult[]
+  unmatchedPOItems: Array<{ tomyPO: string; 货号: string; sourceFile: string; poItem: POItem; poData: POData }>
+  ambiguousPOItems: Array<{ tomyPO: string; 货号: string; sourceFile: string; count: number }>
+  errors: string[]
 }
