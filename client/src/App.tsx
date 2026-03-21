@@ -66,13 +66,17 @@ function App() {
     setError(null)
 
     const formData = new FormData()
+    const poNames: string[] = []
     poFiles.forEach((file) => {
       if (file.originFileObj) {
         formData.append('pos', file.originFileObj)
+        poNames.push(file.originFileObj.name)
       }
     })
+    formData.append('poNames', JSON.stringify(poNames))
     if (scheduleFile[0]?.originFileObj) {
       formData.append('schedule', scheduleFile[0].originFileObj)
+      formData.append('scheduleName', scheduleFile[0].originFileObj.name)
     }
 
     try {
