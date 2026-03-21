@@ -79,7 +79,12 @@ Plans:
   4. Date code is generated correctly in format month-letter + day + 2-digit year + factory code (e.g., D1526RR02) for a PO走货期 input
   5. Date code falls on the correct working day when the calculated date (走货期 minus 1 month) is a weekend or Chinese public holiday — verified against Spring Festival and National Day edge cases
 
-**Plans**: TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Date code generator with TDD (month letters, subMonths, workday rollback)
+- [ ] 03-02-PLAN.md — Reconciliation engine with TDD (composite key matching, field comparison, rules)
+- [ ] 03-03-PLAN.md — Excel writer with styling, route wiring, frontend display, and end-to-end verification
 
 ---
 
@@ -107,7 +112,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Foundation | 2/2 | Complete    | 2026-03-20 |
 | 2. File Parsing | 3/3 | Complete    | 2026-03-21 |
-| 3. Reconciliation and Date Codes | 0/? | Not started | - |
+| 3. Reconciliation and Date Codes | 0/3 | Planning complete | - |
 | 4. Output, Download, and Integration | 0/? | Not started | - |
 
 ---
