@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-last_updated: "2026-03-20T08:03:53.908Z"
+last_updated: "2026-03-21T00:14:37.949Z"
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 5
+  completed_plans: 3
   percent: 0
 ---
 
@@ -24,19 +24,19 @@ progress:
 
 **In one sentence:** Upload PDF POs and an Excel schedule, get back a highlighted Excel showing every mismatch, with date codes filled in and outputs split by factory.
 
-**Current Focus:** Phase 1 — Foundation
+**Current Focus:** Phase 2 — File Parsing
 
 ---
 
 ## Current Position
 
-**Phase:** 1 - Foundation
-**Plan:** None started
-**Status:** Ready to plan
+**Phase:** 2 - File Parsing
+**Plan:** 02-01 complete, next: 02-02
+**Status:** In progress
 
 ```
-Progress: [----] 0% complete
-Phase 1 [----] → Phase 2 [----] → Phase 3 [----] → Phase 4 [----]
+Progress: [██████░░░░] 60% complete
+Phase 1 [DONE] → Phase 2 [in progress] → Phase 3 [----] → Phase 4 [----]
 ```
 
 ---
@@ -45,8 +45,8 @@ Phase 1 [----] → Phase 2 [----] → Phase 3 [----] → Phase 4 [----]
 
 | Phase | Goal | Status |
 |-------|------|--------|
-| 1. Foundation | Web app accessible via browser, libraries locked in | Not started |
-| 2. File Parsing | PDF and Excel extraction pipeline working | Not started |
+| 1. Foundation | Web app accessible via browser, libraries locked in | Done |
+| 2. File Parsing | PDF and Excel extraction pipeline working | In Progress (1/2 plans complete) |
 | 3. Reconciliation and Date Codes | Comparison engine + date code generation | Not started |
 | 4. Output, Download, and Integration | Factory-split ZIP download + summary report | Not started |
 
@@ -65,6 +65,9 @@ Phase 1 [----] → Phase 2 [----] → Phase 3 [----] → Phase 4 [----]
 | Node.js + Express + React | Team context; ExcelJS and pdf-parse have complete TypeScript types |
 | Nginx client_max_body_size 50M | Default 1MB blocks real batches (~8 PDFs x 230KB = ~1.9MB); must be set before deployment |
 | normalize() utility applied to both sides | PDF extractors pad strings; full-width digits; non-breaking spaces — all cause false-positive mismatches |
+| pdfjs-dist legacy build on Node.js | Standard build requires DOMMatrix browser global; legacy build avoids this |
+| Part number regex [A-Z0-9][A-Z0-9]+ | Real part numbers like 47280A start with digit; [A-Z] prefix would miss these |
+| pathToFileURL for workerSrc | Windows Node.js ESM loader rejects raw D:\ paths; file:// URL required |
 
 ### Open Questions
 
@@ -76,9 +79,10 @@ Phase 1 [----] → Phase 2 [----] → Phase 3 [----] → Phase 4 [----]
 
 ### Todos (carry forward between sessions)
 
-- [ ] Inspect /DATA/ directory for sample PO PDFs before starting Phase 2
-- [ ] Confirm Excel template column layout matches the 11 fields in REQUIREMENTS.md
+- [x] Inspect /DATA/ directory for sample PO PDFs before starting Phase 2 — done in research, 8 real PDFs inspected
+- [x] Confirm Excel template column layout matches the 11 fields in REQUIREMENTS.md — done in research
 - [ ] Verify existing nginx.conf has client_max_body_size set (research found it was missing)
+- [ ] Next: execute plan 02-02 (Excel parser)
 
 ### Blockers
 
@@ -96,6 +100,7 @@ None currently.
 | Plans complete | 0/? |
 
 ---
+| Phase 02-file-parsing P01 | 5 | 2 tasks | 5 files |
 
 ## Session Continuity
 
@@ -118,4 +123,4 @@ None currently.
 ---
 
 *State initialized: 2026-03-20*
-*Last updated: 2026-03-20 after roadmap creation*
+*Last updated: 2026-03-21 after completing 02-01 (PDF extractor)*
