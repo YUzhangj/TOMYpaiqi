@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-last_updated: "2026-03-21T07:32:50.407Z"
+status: executing
+last_updated: "2026-03-21T07:39:12.740Z"
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 8
-  completed_plans: 6
-  percent: 100
+  completed_plans: 7
+  percent: 75
 ---
 
 # Project State: TOMY排期核对系统
@@ -31,12 +31,12 @@ progress:
 ## Current Position
 
 **Phase:** 3 - Reconciliation and Date Codes
-**Plan:** 03-01 complete
+**Plan:** 03-02 complete
 **Status:** In progress
 
 ```
-Progress: [████████░░] 75% complete (plans)
-Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [1/? in progress] → Phase 4 [----]
+Progress: [█████████░] 88% complete (plans)
+Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [2/3 in progress] → Phase 4 [----]
 ```
 
 ---
@@ -47,7 +47,7 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [1/? in progress] → Phase 4 [---
 |-------|------|--------|
 | 1. Foundation | Web app accessible via browser, libraries locked in | Done |
 | 2. File Parsing | PDF and Excel extraction pipeline working | In progress (02-03 checkpoint pending) |
-| 3. Reconciliation and Date Codes | Comparison engine + date code generation | In progress (03-01 done) |
+| 3. Reconciliation and Date Codes | Comparison engine + date code generation | In progress (03-02 done) |
 | 4. Output, Download, and Integration | Factory-split ZIP download + summary report | Not started |
 
 ---
@@ -74,6 +74,9 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [1/? in progress] → Phase 4 [---
 | Frontend-local type definitions | Frontend does not share server types directly; duplication acceptable without a shared package |
 | Feb 28 2026 is a makeup Saturday workday | chinese-days treats Spring Festival makeup Saturdays as workdays — Mar 31 - 1 month stays on Feb 28, no rollback |
 | findWorkday(-1, x) is exclusive | Always call isWorkday(x) first; only call findWorkday if result is not a workday to avoid off-by-one rollback |
+| Chinese identifiers in const declarations cause ReferenceError | V8 on this platform fails to parse `const货号Counts` — use ASCII variable names in const/let declarations |
+| 总箱数 always skipped in reconciler | COMP-10: field not present in PDF, comparison would always mismatch |
+| Composite key for reconciler index | normalize(tomyPO) + ":" + normalize(货号) — colon separator prevents false merges |
 
 ### Open Questions
 
@@ -112,6 +115,7 @@ None currently.
 | Phase 02-file-parsing P02 | 110 | 1 tasks | 2 files |
 | Phase 02-file-parsing P03 | 5 | 2 tasks | 4 files |
 | Phase 03-reconciliation-and-date-codes P01 | 2 | 1 tasks | 2 files |
+| Phase 03-reconciliation-and-date-codes P02 | 3 | 2 tasks | 4 files |
 
 ## Session Continuity
 
@@ -134,4 +138,4 @@ None currently.
 ---
 
 *State initialized: 2026-03-20*
-*Last updated: 2026-03-21 after completing 03-01 (date code generator with TDD); all 10 DATE-01 through DATE-05 tests passing; 51/51 total tests passing*
+*Last updated: 2026-03-21 after completing 03-02 (reconciliation engine with TDD); all 29 COMP tests passing; 80/80 total tests passing*

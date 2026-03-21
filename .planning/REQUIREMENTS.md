@@ -17,20 +17,20 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### 核对比对
 
-- [ ] **COMP-01**: System matches PO data to schedule rows by TOMY PO number
-- [ ] **COMP-02**: System compares 接单期国家 field between PO and schedule
-- [ ] **COMP-03**: System compares 第三客户名称 field between PO and schedule
-- [ ] **COMP-04**: System compares 客跟单 field between PO and schedule
-- [ ] **COMP-05**: System compares TOMY PO field between PO and schedule
-- [ ] **COMP-06**: System compares CUSTOMER PO field between PO and schedule
-- [ ] **COMP-07**: System compares 货号 field between PO and schedule
-- [ ] **COMP-08**: System compares 数量 field between PO and schedule
-- [ ] **COMP-09**: System compares 外箱 field between PO and schedule
-- [ ] **COMP-10**: System compares 总箱数 field between PO and schedule
-- [ ] **COMP-11**: System compares PO走货期 field between PO and schedule
-- [ ] **COMP-12**: System compares 箱唛资料 field between PO and schedule
+- [x] **COMP-01**: System matches PO data to schedule rows by TOMY PO number
+- [x] **COMP-02**: System compares 接单期国家 field between PO and schedule
+- [x] **COMP-03**: System compares 第三客户名称 field between PO and schedule
+- [x] **COMP-04**: System compares 客跟单 field between PO and schedule
+- [x] **COMP-05**: System compares TOMY PO field between PO and schedule
+- [x] **COMP-06**: System compares CUSTOMER PO field between PO and schedule
+- [x] **COMP-07**: System compares 货号 field between PO and schedule
+- [x] **COMP-08**: System compares 数量 field between PO and schedule
+- [x] **COMP-09**: System compares 外箱 field between PO and schedule
+- [x] **COMP-10**: System compares 总箱数 field between PO and schedule
+- [x] **COMP-11**: System compares PO走货期 field between PO and schedule
+- [x] **COMP-12**: System compares 箱唛资料 field between PO and schedule
 - [ ] **COMP-13**: Mismatched cells are highlighted with red background in output Excel
-- [ ] **COMP-14**: POs without matching schedule rows are flagged as unmatched
+- [x] **COMP-14**: POs without matching schedule rows are flagged as unmatched
 
 ### 分类输出
 
@@ -82,20 +82,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FILE-03 | Phase 2 | Complete |
 | FILE-04 | Phase 2 | Complete |
 | FILE-05 | Phase 2 | Complete |
-| COMP-01 | Phase 3 | Pending |
-| COMP-02 | Phase 3 | Pending |
-| COMP-03 | Phase 3 | Pending |
-| COMP-04 | Phase 3 | Pending |
-| COMP-05 | Phase 3 | Pending |
-| COMP-06 | Phase 3 | Pending |
-| COMP-07 | Phase 3 | Pending |
-| COMP-08 | Phase 3 | Pending |
-| COMP-09 | Phase 3 | Pending |
-| COMP-10 | Phase 3 | Pending |
-| COMP-11 | Phase 3 | Pending |
-| COMP-12 | Phase 3 | Pending |
+| COMP-01 | Phase 3 | Complete |
+| COMP-02 | Phase 3 | Complete |
+| COMP-03 | Phase 3 | Complete |
+| COMP-04 | Phase 3 | Complete |
+| COMP-05 | Phase 3 | Complete |
+| COMP-06 | Phase 3 | Complete |
+| COMP-07 | Phase 3 | Complete |
+| COMP-08 | Phase 3 | Complete |
+| COMP-09 | Phase 3 | Complete |
+| COMP-10 | Phase 3 | Complete |
+| COMP-11 | Phase 3 | Complete |
+| COMP-12 | Phase 3 | Complete |
 | COMP-13 | Phase 3 | Pending |
-| COMP-14 | Phase 3 | Pending |
+| COMP-14 | Phase 3 | Complete |
 | OUT-01 | Phase 4 | Pending |
 | OUT-02 | Phase 4 | Pending |
 | OUT-03 | Phase 4 | Pending |
