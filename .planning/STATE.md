@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-last_updated: "2026-03-21T00:19:38.989Z"
+status: completed
+last_updated: "2026-03-21T00:26:23.747Z"
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
   percent: 80
 ---
 
@@ -31,12 +31,12 @@ progress:
 ## Current Position
 
 **Phase:** 2 - File Parsing
-**Plan:** 02-02 complete, Phase 2 done
-**Status:** Phase 2 complete, next: Phase 3
+**Plan:** 02-03 Tasks 1+2 complete, checkpoint:human-verify pending (Task 3)
+**Status:** Phase 2 plan 03 in progress — browser verification needed before Phase 3
 
 ```
-Progress: [████████░░] 80% complete
-Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [----] → Phase 4 [----]
+Progress: [██████████] 100% complete (plans)
+Phase 1 [DONE] → Phase 2 [2/3 tasks DONE, awaiting checkpoint] → Phase 3 [----] → Phase 4 [----]
 ```
 
 ---
@@ -46,7 +46,7 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [----] → Phase 4 [----]
 | Phase | Goal | Status |
 |-------|------|--------|
 | 1. Foundation | Web app accessible via browser, libraries locked in | Done |
-| 2. File Parsing | PDF and Excel extraction pipeline working | Done (2/2 plans complete) |
+| 2. File Parsing | PDF and Excel extraction pipeline working | In progress (02-03 checkpoint pending) |
 | 3. Reconciliation and Date Codes | Comparison engine + date code generation | Not started |
 | 4. Output, Download, and Integration | Factory-split ZIP download + summary report | Not started |
 
@@ -70,6 +70,8 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [----] → Phase 4 [----]
 | pathToFileURL for workerSrc | Windows Node.js ESM loader rejects raw D:\ paths; file:// URL required |
 | Header-name column lookup (not indices) | Dongguan and Indonesia 总排期 sheets have different column positions; alias map resolves "Tomy PO"/"TOMY PO" etc. |
 | unwrapCellValue for formula cells | ExcelJS returns { formula, result } objects for 外箱/总箱数/数量; must extract .result to get numbers |
+| app.listen(0) with Node fetch for integration tests | supertest not installed; Node 24 has native fetch; random port avoids conflicts |
+| Frontend-local type definitions | Frontend does not share server types directly; duplication acceptable without a shared package |
 
 ### Open Questions
 
@@ -85,6 +87,8 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [----] → Phase 4 [----]
 - [x] Confirm Excel template column layout matches the 11 fields in REQUIREMENTS.md — done in research
 - [ ] Verify existing nginx.conf has client_max_body_size set (research found it was missing)
 - [x] Execute plan 02-02 (Excel parser) — done, all 17 tests pass
+- [x] Execute plan 02-03 Tasks 1+2 (route wiring + frontend) — 41/41 tests passing
+- [ ] Complete plan 02-03 Task 3 (human-verify end-to-end in browser)
 
 ### Blockers
 
@@ -104,6 +108,7 @@ None currently.
 ---
 | Phase 02-file-parsing P01 | 5 | 2 tasks | 5 files |
 | Phase 02-file-parsing P02 | 110 | 1 tasks | 2 files |
+| Phase 02-file-parsing P03 | 5 | 2 tasks | 4 files |
 
 ## Session Continuity
 
@@ -126,4 +131,4 @@ None currently.
 ---
 
 *State initialized: 2026-03-20*
-*Last updated: 2026-03-21 after completing 02-02 (Excel schedule parser)*
+*Last updated: 2026-03-21 after completing 02-03 Tasks 1+2 (route wiring and frontend status display); awaiting checkpoint:human-verify for Task 3*

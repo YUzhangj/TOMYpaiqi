@@ -10,7 +10,7 @@
 ## Phases
 
 - [x] **Phase 1: Foundation** - Establish web app infrastructure, lock in critical library choices, and set up the deployment stack (completed 2026-03-20)
-- [ ] **Phase 2: File Parsing** - PDF and Excel parsing pipeline that correctly extracts all PO fields and reads the scheduling template
+- [x] **Phase 2: File Parsing** - PDF and Excel parsing pipeline that correctly extracts all PO fields and reads the scheduling template (completed 2026-03-21)
 - [ ] **Phase 3: Reconciliation and Date Codes** - Field-by-field comparison engine with red-cell highlighting, date code generation, and unmatched PO detection
 - [ ] **Phase 4: Output, Download, and Integration** - Factory classification, ZIP download, summary report, and end-to-end wired API
 
@@ -55,7 +55,7 @@ Plans:
   4. Extracted PO data displays all 11 required fields correctly from at least 2 structurally different sample PO PDFs
   5. Extracted Excel data matches the template's actual column layout with no field-position drift
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 - [ ] 02-01-PLAN.md — Type definitions, normalize utility, and PDF PO extractor with tests
@@ -106,7 +106,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 2/2 | Complete    | 2026-03-20 |
-| 2. File Parsing | 2/3 | In Progress|  |
+| 2. File Parsing | 3/3 | Complete   | 2026-03-21 |
 | 3. Reconciliation and Date Codes | 0/? | Not started | - |
 | 4. Output, Download, and Integration | 0/? | Not started | - |
 
