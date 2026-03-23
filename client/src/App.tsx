@@ -50,15 +50,58 @@ interface ReconciliationSummary {
 
 interface ProcessResponse {
   files: FileResult[]
-  schedule: ScheduleResult | null
-  reconciliation?: ReconciliationSummary
+  scheduleDg: ScheduleResult | null
+  scheduleId: ScheduleResult | null
+  reconciliationDg?: ReconciliationSummary
+  reconciliationId?: ReconciliationSummary
   outputReady?: boolean
   sessionId?: string
 }
 
+function ReconciliationCard({
+  title,
+  reconciliation,
+}: {
+  title: string
+  reconciliation: ReconciliationSummary
+}) {
+  return (
+    <Card size="small" title={title} style={{ background: '#f6ffed', borderColor: '#b7eb8f' }}>
+      <Space direction="vertical" size="small">
+        <Text>
+          核对完成:{' '}
+          <Text strong style={{ color: '#52c41a' }}>
+            {reconciliation.matchedCount}
+          </Text>{' '}
+          项匹配，{' '}
+          <Text strong style={{ color: reconciliation.mismatchedFieldCount > 0 ? '#fa8c16' : undefined }}>
+            {reconciliation.mismatchedFieldCount}
+          </Text>{' '}
+          个字段不匹配，{' '}
+          <Text strong style={{ color: reconciliation.unmatchedCount > 0 ? '#ff4d4f' : undefined }}>
+            {reconciliation.unmatchedCount}
+          </Text>{' '}
+          项未找到
+        </Text>
+        {reconciliation.ambiguousCount > 0 && (
+          <Text type="warning">
+            {reconciliation.ambiguousCount} 个货号存在重复（已跳过）
+          </Text>
+        )}
+        {reconciliation.errors.map((e, i) => (
+          <Text key={i} type="danger">
+            {e}
+          </Text>
+        ))}
+      </Space>
+    </Card>
+  )
+}
+
 function App() {
   const [poFiles, setPoFiles] = useState<UploadFile[]>([])
-  const [scheduleFile, setScheduleFile] = useState<UploadFile[]>([])
+  const [scheduleDgFile, setScheduleDgFile] = useState<UploadFile[]>([])
+  const [scheduleIdFile, setScheduleIdFile] = useState<UploadFile[]>([])
   const [loading, setLoading] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [result, setResult] = useState<ProcessResponse | null>(null)
@@ -69,8 +112,8 @@ function App() {
       message.warning('请选择PO PDF文件')
       return
     }
-    if (scheduleFile.length === 0) {
-      message.warning('请选择排期Excel文件')
+    if (scheduleDgFile.length === 0 && scheduleIdFile.length === 0) {
+      message.warning('请至少选择一个排期表文件')
       return
     }
 
@@ -87,9 +130,14 @@ function App() {
       }
     })
     formData.append('poNames', JSON.stringify(poNames))
-    if (scheduleFile[0]?.originFileObj) {
-      formData.append('schedule', scheduleFile[0].originFileObj)
-      formData.append('scheduleName', scheduleFile[0].originFileObj.name)
+
+    if (scheduleDgFile[0]?.originFileObj) {
+      formData.append('scheduleDg', scheduleDgFile[0].originFileObj)
+      formData.append('scheduleDgName', scheduleDgFile[0].originFileObj.name)
+    }
+    if (scheduleIdFile[0]?.originFileObj) {
+      formData.append('scheduleId', scheduleIdFile[0].originFileObj)
+      formData.append('scheduleIdName', scheduleIdFile[0].originFileObj.name)
     }
 
     try {
@@ -121,7 +169,7 @@ function App() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = 'reconciliation_result.xlsx'
+      a.download = 'TOMY_核对结果.zip'
       a.click()
       URL.revokeObjectURL(url)
     } catch (err) {
@@ -136,7 +184,10 @@ function App() {
   const errorCount = result?.files.filter((f) => f.status === 'error').length ?? 0
   const totalCount = result?.files.length ?? 0
 
-  const reconciliation = result?.reconciliation
+  // Build schedules array for FileStatusList
+  const schedules: Array<{ filename: string; status: 'done' | 'error'; rowCount: number; error?: string }> = []
+  if (result?.scheduleDg) schedules.push(result.scheduleDg)
+  if (result?.scheduleId) schedules.push(result.scheduleId)
 
   return (
     <div style={{ maxWidth: 800, margin: '40px auto', padding: '0 20px' }}>
@@ -157,15 +208,27 @@ function App() {
           </Upload>
         </Card>
 
-        <Card title="排期表 (Excel)" size="small">
+        <Card title="东莞排期表 (Excel)" size="small">
           <Upload
             accept=".xlsx,.xls"
             maxCount={1}
             beforeUpload={() => false}
-            fileList={scheduleFile}
-            onChange={({ fileList }) => setScheduleFile(fileList)}
+            fileList={scheduleDgFile}
+            onChange={({ fileList }) => setScheduleDgFile(fileList)}
           >
-            <Button icon={<FileExcelOutlined />}>选择排期表</Button>
+            <Button icon={<FileExcelOutlined />}>选择东莞排期表</Button>
+          </Upload>
+        </Card>
+
+        <Card title="印尼排期表 (Excel)" size="small">
+          <Upload
+            accept=".xlsx,.xls"
+            maxCount={1}
+            beforeUpload={() => false}
+            fileList={scheduleIdFile}
+            onChange={({ fileList }) => setScheduleIdFile(fileList)}
+          >
+            <Button icon={<FileExcelOutlined />}>选择印尼排期表</Button>
           </Upload>
         </Card>
 
@@ -194,40 +257,18 @@ function App() {
               个
             </Text>
 
-            {reconciliation && (
-              <Card
-                size="small"
-                title="核对结果"
-                style={{ background: '#f6ffed', borderColor: '#b7eb8f' }}
-              >
-                <Space direction="vertical" size="small">
-                  <Text>
-                    核对完成:{' '}
-                    <Text strong style={{ color: '#52c41a' }}>
-                      {reconciliation.matchedCount}
-                    </Text>{' '}
-                    项匹配，{' '}
-                    <Text strong style={{ color: reconciliation.mismatchedFieldCount > 0 ? '#fa8c16' : undefined }}>
-                      {reconciliation.mismatchedFieldCount}
-                    </Text>{' '}
-                    个字段不匹配，{' '}
-                    <Text strong style={{ color: reconciliation.unmatchedCount > 0 ? '#ff4d4f' : undefined }}>
-                      {reconciliation.unmatchedCount}
-                    </Text>{' '}
-                    项未找到
-                  </Text>
-                  {reconciliation.ambiguousCount > 0 && (
-                    <Text type="warning">
-                      {reconciliation.ambiguousCount} 个货号存在重复（已跳过）
-                    </Text>
-                  )}
-                  {reconciliation.errors.map((e, i) => (
-                    <Text key={i} type="danger">
-                      {e}
-                    </Text>
-                  ))}
-                </Space>
-              </Card>
+            {result.reconciliationDg && (
+              <ReconciliationCard
+                title="东莞 (RR01) 核对结果"
+                reconciliation={result.reconciliationDg}
+              />
+            )}
+
+            {result.reconciliationId && (
+              <ReconciliationCard
+                title="印尼 (RR02) 核对结果"
+                reconciliation={result.reconciliationId}
+              />
             )}
 
             {result.outputReady && (
@@ -243,7 +284,7 @@ function App() {
               </Button>
             )}
 
-            <FileStatusList files={result.files} schedule={result.schedule} />
+            <FileStatusList files={result.files} schedules={schedules} />
           </Space>
         )}
 

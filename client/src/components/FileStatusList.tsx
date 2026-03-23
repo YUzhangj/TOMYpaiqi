@@ -38,7 +38,7 @@ interface ScheduleResult {
 
 interface FileStatusListProps {
   files: FileResult[]
-  schedule: ScheduleResult | null
+  schedules: ScheduleResult[]
 }
 
 function StatusTag({ status }: { status: 'done' | 'error' }) {
@@ -56,7 +56,7 @@ function StatusTag({ status }: { status: 'done' | 'error' }) {
   )
 }
 
-export default function FileStatusList({ files, schedule }: FileStatusListProps) {
+export default function FileStatusList({ files, schedules }: FileStatusListProps) {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       {files.length > 0 && (
@@ -95,11 +95,11 @@ export default function FileStatusList({ files, schedule }: FileStatusListProps)
         />
       )}
 
-      {schedule && (
+      {schedules.length > 0 && (
         <List
           header={<Text strong>排期表解析结果</Text>}
           bordered
-          dataSource={[schedule]}
+          dataSource={schedules}
           renderItem={(item) => (
             <List.Item>
               <Space direction="vertical" style={{ width: '100%' }}>
