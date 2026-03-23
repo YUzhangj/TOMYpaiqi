@@ -36,7 +36,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **OUT-01**: System classifies orders by factory code (RR01=东莞, RR02=印尼)
 - [x] **OUT-02**: Output results are separated into Dongguan and Indonesia folders
-- [ ] **OUT-03**: User can download results as ZIP file containing both folders
+- [x] **OUT-03**: User can download results as ZIP file containing both folders
 - [x] **OUT-04**: System generates a summary report listing all discrepancies (PO number, factory, mismatched fields, values)
 
 ### 日期码
@@ -98,7 +98,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMP-14 | Phase 3 | Complete |
 | OUT-01 | Phase 4 | Complete |
 | OUT-02 | Phase 4 | Complete |
-| OUT-03 | Phase 4 | Pending |
+| OUT-03 | Phase 4 | Complete |
 | OUT-04 | Phase 4 | Complete |
 | DATE-01 | Phase 3 | Complete |
 | DATE-02 | Phase 3 | Complete |

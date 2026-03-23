@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-last_updated: "2026-03-23T01:48:30.023Z"
+last_updated: "2026-03-23T02:07:21.423Z"
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 10
-  completed_plans: 9
-  percent: 100
+  completed_plans: 10
+  percent: 90
 ---
 
 # Project State: TOMY排期核对系统
@@ -31,12 +31,12 @@ progress:
 ## Current Position
 
 **Phase:** 4 - Output, Download, and Integration
-**Plan:** 04-01 complete (ZIP builder + summary report library modules)
+**Plan:** 04-02 automated tasks complete (awaiting human-verify checkpoint Task 3)
 **Status:** In progress
 
 ```
-Progress: [█████████░] 90% complete (plans)
-Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [DONE (checkpoint pending)] → Phase 4 [1/3 done]
+Progress: [██████████] 100% complete (plans)
+Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [DONE (checkpoint pending)] → Phase 4 [2/3 done, checkpoint pending]
 ```
 
 ---
@@ -48,7 +48,7 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [DONE (checkpoint pending)] → Ph
 | 1. Foundation | Web app accessible via browser, libraries locked in | Done |
 | 2. File Parsing | PDF and Excel extraction pipeline working | In progress (02-03 checkpoint pending) |
 | 3. Reconciliation and Date Codes | Comparison engine + date code generation | In progress (03-03 checkpoint pending) |
-| 4. Output, Download, and Integration | Factory-split ZIP download + summary report | In progress (04-01 done) |
+| 4. Output, Download, and Integration | Factory-split ZIP download + summary report | In progress (04-02 Tasks 1+2 done; human-verify checkpoint pending) |
 
 ---
 
@@ -83,6 +83,8 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [DONE (checkpoint pending)] → Ph
 | archiver piped to PassThrough stream | archiver requires writable stream; PassThrough collects chunks for in-memory Buffer output without filesystem |
 | jszip in tests only | jszip decompresses ZIP output for round-trip assertions; archiver handles production ZIP creation |
 | Null/undefined ReconciliationResult fallback | summaryReport uses ?? emptyResult to handle optional single-factory submissions gracefully |
+| Factory PO filtering before reconciliation | items[0]?.factoryCode === 'RR01' for DG, === 'RR02' for ID — prevents spurious unmatched entries across factories |
+| schedules[] array in FileStatusList | Handles 0/1/2 schedule results uniformly without conditional prop juggling in App.tsx |
 
 ### Open Questions
 
@@ -103,6 +105,8 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [DONE (checkpoint pending)] → Ph
 - [x] Execute plan 03-03 Tasks 1+2 (excelWriter TDD + route wiring) — 90/90 tests passing
 - [ ] Complete plan 03-03 Task 3 (human-verify reconciliation end-to-end in browser)
 - [x] Execute plan 04-01 (ZIP builder + summary report library) — done, 99/99 tests passing
+- [x] Execute plan 04-02 Tasks 1+2 (upload route integration + frontend dual schedule) — done, 99/99 tests passing
+- [ ] Complete plan 04-02 Task 3 (human-verify end-to-end ZIP download in browser)
 
 ### Blockers
 
@@ -127,6 +131,7 @@ None currently.
 | Phase 03-reconciliation-and-date-codes P02 | 3 | 2 tasks | 4 files |
 | Phase 03-reconciliation-and-date-codes P03 | 3 | 2 tasks | 5 files |
 | Phase 04-output-download-and-integration P01 | 3 | 2 tasks | 6 files |
+| Phase 04-output-download-and-integration P02 | 13 | 2 tasks | 5 files |
 
 ## Session Continuity
 
@@ -149,4 +154,4 @@ None currently.
 ---
 
 *State initialized: 2026-03-20*
-*Last updated: 2026-03-23 after completing 04-01 (ZIP builder + summary report library modules); 99/99 total tests passing; 04-01 done*
+*Last updated: 2026-03-23 after completing 04-02 Tasks 1+2 (upload route integration + frontend dual schedule); 99/99 total tests passing; awaiting 04-02 human-verify checkpoint*
