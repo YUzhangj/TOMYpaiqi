@@ -43,13 +43,26 @@ export interface FileResult {
 
 export interface ProcessResponse {
   files: FileResult[]
-  schedule: {
+  scheduleDg: {
     filename: string
     status: 'done' | 'error'
     rowCount: number
     error?: string
   } | null
-  reconciliation?: {
+  scheduleId: {
+    filename: string
+    status: 'done' | 'error'
+    rowCount: number
+    error?: string
+  } | null
+  reconciliationDg?: {
+    matchedCount: number
+    unmatchedCount: number
+    ambiguousCount: number
+    mismatchedFieldCount: number
+    errors: string[]
+  }
+  reconciliationId?: {
     matchedCount: number
     unmatchedCount: number
     ambiguousCount: number

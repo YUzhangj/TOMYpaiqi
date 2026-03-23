@@ -5,7 +5,9 @@ import { extractPO } from '../lib/pdfExtractor.js'
 import { parseScheduleExcel } from '../lib/excelParser.js'
 import { reconcile } from '../lib/reconciler.js'
 import { writeAnnotatedSchedule } from '../lib/excelWriter.js'
-import type { FileResult, ProcessResponse, POData } from '../types/index.js'
+import { buildZipBuffer } from '../lib/zipBuilder.js'
+import { buildSummaryReport } from '../lib/summaryReport.js'
+import type { FileResult, ProcessResponse, POData, ReconciliationResult } from '../types/index.js'
 
 // Fix multer's Latin-1 decoded filename back to correct UTF-8.
 // Multer decodes multipart filenames as Latin-1 (binary), but browsers send UTF-8.
@@ -41,24 +43,35 @@ function storeOutput(buffer: Buffer): string {
   return sessionId
 }
 
-// POST /api/process - accepts PO PDFs and schedule Excel, returns per-file results + reconciliation summary
+// Empty result fallback for optional single-factory submissions
+const emptyResult: ReconciliationResult = {
+  matched: [],
+  unmatchedPOItems: [],
+  ambiguousPOItems: [],
+  errors: [],
+}
+
+// POST /api/process - accepts PO PDFs and two schedule Excel files, returns per-file results + reconciliation summary
 router.post(
   '/process',
   upload.fields([
     { name: 'pos', maxCount: 20 },
-    { name: 'schedule', maxCount: 1 },
+    { name: 'scheduleDg', maxCount: 1 },
+    { name: 'scheduleId', maxCount: 1 },
   ]),
   async (req, res) => {
     const files = req.files as { [fieldname: string]: Express.Multer.File[] }
     const poFiles = files?.pos || []
-    const scheduleFiles = files?.schedule || []
+    const scheduleDgFiles = files?.scheduleDg || []
+    const scheduleIdFiles = files?.scheduleId || []
 
     // Use clean filenames sent from frontend (avoids multer encoding issues)
     let poNames: string[] = []
     try {
       poNames = JSON.parse((req.body?.poNames as string) || '[]')
     } catch { /* use multer names as fallback */ }
-    const scheduleName = (req.body?.scheduleName as string) || ''
+    const scheduleDgName = (req.body?.scheduleDgName as string) || ''
+    const scheduleIdName = (req.body?.scheduleIdName as string) || ''
 
     // Process each PO PDF
     const results: FileResult[] = []
@@ -78,19 +91,21 @@ router.post(
       }
     }
 
-    // Process schedule Excel
-    let schedule: ProcessResponse['schedule'] = null
-    let scheduleBuffer: Buffer | null = null
+    // Process 东莞 schedule Excel
+    let scheduleDgResult: ProcessResponse['scheduleDg'] = null
+    let dgBuffer: Buffer | null = null
+    let dgScheduleRows = null
 
-    if (scheduleFiles.length > 0) {
-      const file = scheduleFiles[0]
-      const displayName = scheduleName || fixFilename(file.originalname)
+    if (scheduleDgFiles.length > 0) {
+      const file = scheduleDgFiles[0]
+      const displayName = scheduleDgName || fixFilename(file.originalname)
       try {
         const rows = await parseScheduleExcel(file.buffer)
-        schedule = { filename: displayName, status: 'done', rowCount: rows.length }
-        scheduleBuffer = file.buffer
+        scheduleDgResult = { filename: displayName, status: 'done', rowCount: rows.length }
+        dgBuffer = file.buffer
+        dgScheduleRows = rows
       } catch (err) {
-        schedule = {
+        scheduleDgResult = {
           filename: displayName,
           status: 'error',
           rowCount: 0,
@@ -99,50 +114,118 @@ router.post(
       }
     }
 
-    const response: ProcessResponse = { files: results, schedule }
+    // Process 印尼 schedule Excel
+    let scheduleIdResult: ProcessResponse['scheduleId'] = null
+    let idBuffer: Buffer | null = null
+    let idScheduleRows = null
 
-    // Run reconciliation if both PO data and schedule are available
-    if (scheduleBuffer !== null) {
+    if (scheduleIdFiles.length > 0) {
+      const file = scheduleIdFiles[0]
+      const displayName = scheduleIdName || fixFilename(file.originalname)
+      try {
+        const rows = await parseScheduleExcel(file.buffer)
+        scheduleIdResult = { filename: displayName, status: 'done', rowCount: rows.length }
+        idBuffer = file.buffer
+        idScheduleRows = rows
+      } catch (err) {
+        scheduleIdResult = {
+          filename: displayName,
+          status: 'error',
+          rowCount: 0,
+          error: err instanceof Error ? err.message : 'Unknown error',
+        }
+      }
+    }
+
+    const response: ProcessResponse = {
+      files: results,
+      scheduleDg: scheduleDgResult,
+      scheduleId: scheduleIdResult,
+    }
+
+    // Run dual reconciliation if any schedule is available
+    if (dgBuffer !== null || idBuffer !== null) {
       const poDataList: POData[] = results
         .filter((r) => r.status === 'done' && r.data !== null)
         .map((r) => r.data!)
 
+      // CRITICAL: Filter POs by factory code BEFORE reconciling (Pitfall 3)
+      // All items in a real PO share the same factory code — use items[0]
+      const dgPOs = poDataList.filter((po) => po.items[0]?.factoryCode === 'RR01')
+      const idPOs = poDataList.filter((po) => po.items[0]?.factoryCode === 'RR02')
+
       try {
-        const scheduleRows = await parseScheduleExcel(scheduleBuffer)
-        const reconciliationResult = reconcile(poDataList, scheduleRows)
+        let dgResult: ReconciliationResult | null = null
+        let idResult: ReconciliationResult | null = null
+        let dgExcel: Buffer | null = null
+        let idExcel: Buffer | null = null
 
-        // Count total mismatched fields across all matched rows
-        const mismatchedFieldCount = reconciliationResult.matched.reduce(
-          (sum, m) => sum + m.mismatches.length,
-          0
-        )
+        if (dgBuffer !== null && dgScheduleRows !== null) {
+          dgResult = reconcile(dgPOs, dgScheduleRows)
+          dgExcel = await writeAnnotatedSchedule(dgBuffer, dgResult, dgScheduleRows)
 
-        response.reconciliation = {
-          matchedCount: reconciliationResult.matched.length,
-          unmatchedCount: reconciliationResult.unmatchedPOItems.length,
-          ambiguousCount: reconciliationResult.ambiguousPOItems.length,
-          mismatchedFieldCount,
-          errors: reconciliationResult.errors,
+          const dgMismatchedFieldCount = dgResult.matched.reduce(
+            (sum, m) => sum + m.mismatches.length,
+            0
+          )
+          response.reconciliationDg = {
+            matchedCount: dgResult.matched.length,
+            unmatchedCount: dgResult.unmatchedPOItems.length,
+            ambiguousCount: dgResult.ambiguousPOItems.length,
+            mismatchedFieldCount: dgMismatchedFieldCount,
+            errors: dgResult.errors,
+          }
         }
 
-        // Generate annotated Excel output
-        const outputBuffer = await writeAnnotatedSchedule(
-          scheduleBuffer,
-          reconciliationResult,
-          scheduleRows
-        )
+        if (idBuffer !== null && idScheduleRows !== null) {
+          idResult = reconcile(idPOs, idScheduleRows)
+          idExcel = await writeAnnotatedSchedule(idBuffer, idResult, idScheduleRows)
 
-        const sessionId = storeOutput(outputBuffer)
+          const idMismatchedFieldCount = idResult.matched.reduce(
+            (sum, m) => sum + m.mismatches.length,
+            0
+          )
+          response.reconciliationId = {
+            matchedCount: idResult.matched.length,
+            unmatchedCount: idResult.unmatchedPOItems.length,
+            ambiguousCount: idResult.ambiguousPOItems.length,
+            mismatchedFieldCount: idMismatchedFieldCount,
+            errors: idResult.errors,
+          }
+        }
+
+        // Build summary report and ZIP
+        const summaryText = buildSummaryReport(dgResult ?? emptyResult, idResult ?? emptyResult)
+
+        const zipEntries: Array<{ name: string; buffer: Buffer }> = []
+        if (dgExcel) zipEntries.push({ name: 'DG/东莞排期核对结果.xlsx', buffer: dgExcel })
+        if (idExcel) zipEntries.push({ name: 'ID/印尼排期核对结果.xlsx', buffer: idExcel })
+        zipEntries.push({ name: '核对汇总报告.txt', buffer: Buffer.from(summaryText, 'utf-8') })
+
+        const zipBuffer = await buildZipBuffer(zipEntries)
+        const sessionId = storeOutput(zipBuffer)
         response.outputReady = true
         response.sessionId = sessionId
       } catch (err) {
         // Reconciliation failure is non-fatal: still return parse results
-        response.reconciliation = {
-          matchedCount: 0,
-          unmatchedCount: 0,
-          ambiguousCount: 0,
-          mismatchedFieldCount: 0,
-          errors: [err instanceof Error ? err.message : 'Reconciliation failed'],
+        const errMsg = err instanceof Error ? err.message : 'Reconciliation failed'
+        if (dgBuffer !== null) {
+          response.reconciliationDg = {
+            matchedCount: 0,
+            unmatchedCount: 0,
+            ambiguousCount: 0,
+            mismatchedFieldCount: 0,
+            errors: [errMsg],
+          }
+        }
+        if (idBuffer !== null) {
+          response.reconciliationId = {
+            matchedCount: 0,
+            unmatchedCount: 0,
+            ambiguousCount: 0,
+            mismatchedFieldCount: 0,
+            errors: [errMsg],
+          }
         }
         response.outputReady = false
       }
@@ -152,7 +235,7 @@ router.post(
   }
 )
 
-// GET /api/download/:sessionId - returns the annotated Excel buffer
+// GET /api/download/:sessionId - returns the ZIP archive
 router.get('/download/:sessionId', (req, res) => {
   const { sessionId } = req.params
   const entry = outputStore.get(sessionId)
@@ -166,8 +249,8 @@ router.get('/download/:sessionId', (req, res) => {
   clearTimeout(entry.timer)
   outputStore.delete(sessionId)
 
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-  res.setHeader('Content-Disposition', 'attachment; filename="reconciliation_result.xlsx"')
+  res.setHeader('Content-Type', 'application/zip')
+  res.setHeader('Content-Disposition', 'attachment; filename="TOMY_reconciliation.zip"')
   res.send(entry.buffer)
 })
 

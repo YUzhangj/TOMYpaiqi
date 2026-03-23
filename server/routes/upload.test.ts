@@ -53,7 +53,8 @@ describe('POST /api/process', () => {
     expect(response.status).toBe(200)
     const data = (await response.json()) as ProcessResponse
     expect(data.files).toEqual([])
-    expect(data.schedule).toBeNull()
+    expect(data.scheduleDg).toBeNull()
+    expect(data.scheduleId).toBeNull()
   }, 30000)
 
   it('processes a real PDF file and returns FileResult with status done', async () => {
@@ -85,7 +86,7 @@ describe('POST /api/process', () => {
     expect(fileResult.error).toBeUndefined()
   }, 60000)
 
-  it('processes a real Excel schedule file and returns schedule with status done', async () => {
+  it('processes a real Excel schedule file (东莞) and returns scheduleDg with status done', async () => {
     const excelPaths = findExcelFiles()
     expect(excelPaths.length).toBeGreaterThan(0)
 
@@ -98,7 +99,7 @@ describe('POST /api/process', () => {
     })
 
     const formData = new FormData()
-    formData.append('schedule', blob, filename)
+    formData.append('scheduleDg', blob, filename)
 
     const response = await fetch(`${baseUrl}/api/process`, {
       method: 'POST',
@@ -107,12 +108,13 @@ describe('POST /api/process', () => {
     expect(response.status).toBe(200)
     const data = (await response.json()) as ProcessResponse
     expect(data.files).toEqual([])
-    expect(data.schedule).not.toBeNull()
+    expect(data.scheduleDg).not.toBeNull()
     // filename may be re-encoded by multer for non-ASCII chars; just check it's a string
-    expect(typeof data.schedule?.filename).toBe('string')
-    expect(data.schedule?.status).toBe('done')
-    expect(data.schedule?.rowCount).toBeGreaterThan(0)
-    expect(data.schedule?.error).toBeUndefined()
+    expect(typeof data.scheduleDg?.filename).toBe('string')
+    expect(data.scheduleDg?.status).toBe('done')
+    expect(data.scheduleDg?.rowCount).toBeGreaterThan(0)
+    expect(data.scheduleDg?.error).toBeUndefined()
+    expect(data.scheduleId).toBeNull()
   }, 60000)
 
   it('processes multiple PDF files and returns per-file results', async () => {
