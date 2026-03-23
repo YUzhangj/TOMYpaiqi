@@ -12,6 +12,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "archiver": "^7.0.1",
     "chinese-days": "^1.5.7",
     "cors": "^2.8.6",
     "date-fns": "^4.1.0",
@@ -23,12 +24,15 @@
     "tsx": "^4.21.0"
   },
   "devDependencies": {
+    "@types/archiver": "^7.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jszip": "^3.4.0",
     "@types/multer": "^2.1.0",
     "@types/node": "^25.5.0",
     "@types/pdf-parse": "^1.1.5",
     "@typescript-eslint/parser": "^8.57.1",
+    "jszip": "^3.10.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.0"
   }
