@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-last_updated: "2026-03-21T07:58:26.713Z"
+last_updated: "2026-03-23T01:48:30.023Z"
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 8
-  completed_plans: 8
-  percent: 88
+  total_plans: 10
+  completed_plans: 9
+  percent: 100
 ---
 
 # Project State: TOMY排期核对系统
@@ -30,13 +30,13 @@ progress:
 
 ## Current Position
 
-**Phase:** 3 - Reconciliation and Date Codes
-**Plan:** 03-03 automated tasks complete; Task 3 checkpoint pending human verification
-**Status:** In progress (checkpoint)
+**Phase:** 4 - Output, Download, and Integration
+**Plan:** 04-01 complete (ZIP builder + summary report library modules)
+**Status:** In progress
 
 ```
-Progress: [██████████] 100% complete (plans)
-Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [3/3 automated done, checkpoint pending] → Phase 4 [----]
+Progress: [█████████░] 90% complete (plans)
+Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [DONE (checkpoint pending)] → Phase 4 [1/3 done]
 ```
 
 ---
@@ -48,7 +48,7 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [3/3 automated done, checkpoint pe
 | 1. Foundation | Web app accessible via browser, libraries locked in | Done |
 | 2. File Parsing | PDF and Excel extraction pipeline working | In progress (02-03 checkpoint pending) |
 | 3. Reconciliation and Date Codes | Comparison engine + date code generation | In progress (03-03 checkpoint pending) |
-| 4. Output, Download, and Integration | Factory-split ZIP download + summary report | Not started |
+| 4. Output, Download, and Integration | Factory-split ZIP download + summary report | In progress (04-01 done) |
 
 ---
 
@@ -80,6 +80,9 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [3/3 automated done, checkpoint pe
 | Status column added before row styling loop | statusColIdx = ws.columnCount + 1 computed once before any row iteration — stable throughout |
 | One-time download for session buffer | Buffer cleared from Map on GET /api/download/:sessionId to prevent memory growth |
 | Reconciliation failure is non-fatal | API returns 200 with parse results even if writeAnnotatedSchedule() throws |
+| archiver piped to PassThrough stream | archiver requires writable stream; PassThrough collects chunks for in-memory Buffer output without filesystem |
+| jszip in tests only | jszip decompresses ZIP output for round-trip assertions; archiver handles production ZIP creation |
+| Null/undefined ReconciliationResult fallback | summaryReport uses ?? emptyResult to handle optional single-factory submissions gracefully |
 
 ### Open Questions
 
@@ -99,6 +102,7 @@ Phase 1 [DONE] → Phase 2 [DONE] → Phase 3 [3/3 automated done, checkpoint pe
 - [ ] Complete plan 02-03 Task 3 (human-verify end-to-end in browser)
 - [x] Execute plan 03-03 Tasks 1+2 (excelWriter TDD + route wiring) — 90/90 tests passing
 - [ ] Complete plan 03-03 Task 3 (human-verify reconciliation end-to-end in browser)
+- [x] Execute plan 04-01 (ZIP builder + summary report library) — done, 99/99 tests passing
 
 ### Blockers
 
@@ -122,6 +126,7 @@ None currently.
 | Phase 03-reconciliation-and-date-codes P01 | 2 | 1 tasks | 2 files |
 | Phase 03-reconciliation-and-date-codes P02 | 3 | 2 tasks | 4 files |
 | Phase 03-reconciliation-and-date-codes P03 | 3 | 2 tasks | 5 files |
+| Phase 04-output-download-and-integration P01 | 3 | 2 tasks | 6 files |
 
 ## Session Continuity
 
@@ -144,4 +149,4 @@ None currently.
 ---
 
 *State initialized: 2026-03-20*
-*Last updated: 2026-03-21 after completing 03-03 Tasks 1+2 (annotated Excel writer + route wiring); 90/90 total tests passing; Task 3 checkpoint pending*
+*Last updated: 2026-03-23 after completing 04-01 (ZIP builder + summary report library modules); 99/99 total tests passing; 04-01 done*

@@ -102,7 +102,7 @@ Plans:
   3. Downloaded Excel files open without corruption in Excel and show red-highlighted mismatched cells in the correct positions
   4. A summary report lists all discrepancies across the batch with PO number, factory, mismatched field names, and the differing values from both sides
 
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 
 Plans:
 - [ ] 04-01-PLAN.md — ZIP builder and summary report library modules with TDD
@@ -117,7 +117,7 @@ Plans:
 | 1. Foundation | 2/2 | Complete    | 2026-03-20 |
 | 2. File Parsing | 3/3 | Complete    | 2026-03-21 |
 | 3. Reconciliation and Date Codes | 3/3 | Complete   | 2026-03-21 |
-| 4. Output, Download, and Integration | 0/2 | In progress | - |
+| 4. Output, Download, and Integration | 1/2 | In Progress|  |
 
 ---
 
