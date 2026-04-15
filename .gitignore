@@ -7,3 +7,5 @@ DATA/
 .env
 *.log
 client/dist/
+dist-portable/
+*.zip
