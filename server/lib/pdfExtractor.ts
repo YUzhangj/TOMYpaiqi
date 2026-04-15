@@ -1,18 +1,53 @@
+// Polyfill browser APIs required by pdfjs-dist in Node.js
+if (typeof globalThis.DOMMatrix === 'undefined') {
+  (globalThis as any).DOMMatrix = class DOMMatrix {
+    a = 1; b = 0; c = 0; d = 1; e = 0; f = 0
+    constructor(_init?: any) {}
+    isIdentity = true
+    inverse() { return new DOMMatrix() }
+    multiply() { return new DOMMatrix() }
+    translate() { return new DOMMatrix() }
+    scale() { return new DOMMatrix() }
+    transformPoint(p: any) { return p }
+  }
+}
+if (typeof globalThis.ImageData === 'undefined') {
+  (globalThis as any).ImageData = class ImageData {
+    width: number; height: number; data: Uint8ClampedArray
+    constructor(w: number, h: number) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4) }
+  }
+}
+if (typeof globalThis.Path2D === 'undefined') {
+  (globalThis as any).Path2D = class Path2D { constructor(_d?: any) {} }
+}
+
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { pathToFileURL, fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
 import type { POData, POItem } from '../types/index.js'
 import { normalize } from './normalize.js'
 
-// Windows-compatible worker path setup (must use file:// URL)
+// Resolve pdfjs-dist paths — works both in dev (tsx) and bundled (server.cjs)
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const workerSrc = pathToFileURL(
-  resolve(__dirname, '../../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs')
-).href
+// Try multiple paths: bundled (./node_modules/) and dev (../../node_modules/)
+function findPdfjsDir(): string {
+  const candidates = [
+    resolve(__dirname, 'node_modules/pdfjs-dist'),          // bundled: server.cjs sits next to node_modules/
+    resolve(__dirname, '../node_modules/pdfjs-dist'),        // one level up
+    resolve(__dirname, '../../node_modules/pdfjs-dist'),     // dev: server/lib/ → project root
+  ]
+  for (const dir of candidates) {
+    try {
+      const { statSync } = require('fs') as typeof import('fs')
+      if (statSync(resolve(dir, 'legacy/build/pdf.worker.mjs')).isFile()) return dir
+    } catch {}
+  }
+  return candidates[candidates.length - 1] // fallback to dev path
+}
+const pdfjsDir = findPdfjsDir()
+const workerSrc = pathToFileURL(resolve(pdfjsDir, 'legacy/build/pdf.worker.mjs')).href
 GlobalWorkerOptions.workerSrc = workerSrc
-
-const standardFontDataUrl =
-  resolve(__dirname, '../../node_modules/pdfjs-dist/standard_fonts/') + '/'
+const standardFontDataUrl = resolve(pdfjsDir, 'standard_fonts/') + '/'
 
 /**
  * Extract all text from a PDF buffer by concatenating text items across all pages.
@@ -28,13 +63,18 @@ async function extractPDFText(buffer: Buffer): Promise<string> {
   })
   const pdf = await loadingTask.promise
   let text = ''
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i)
-    const content = await page.getTextContent()
-    const pageText = content.items
-      .map(item => ('str' in item ? item.str : ''))
-      .join('\n')
-    text += pageText + '\n'
+  try {
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i)
+      const content = await page.getTextContent()
+      const pageText = content.items
+        .map(item => ('str' in item ? item.str : ''))
+        .join('\n')
+      text += pageText + '\n'
+      page.cleanup()
+    }
+  } finally {
+    await pdf.destroy()
   }
   return text
 }
@@ -45,10 +85,41 @@ async function extractPDFText(buffer: Buffer): Promise<string> {
  */
 function extractField(text: string, label: string): string | null {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  // Match label followed by optional whitespace and colon, then the value
-  const regex = new RegExp(`${escaped}\\s*:\\s*([^\\n]+)`)
-  const match = text.match(regex)
-  return match ? normalize(match[1]) : null
+  // Try same-line first: "Label: value"
+  const sameLine = new RegExp(`${escaped}\\s*:\\s*([^\\n]+)`)
+  const m1 = text.match(sameLine)
+  if (m1 && m1[1].trim()) return normalize(m1[1])
+  // Try next-line: "Label:\n \nValue" (PDF splits label and value across lines)
+  const nextLine = new RegExp(`${escaped}\\s*:\\s*\\n\\s*\\n\\s*([^\\n]+)`)
+  const m2 = text.match(nextLine)
+  return m2 ? normalize(m2[1]) : null
+}
+
+/**
+ * Extract "Customer Name" excluding "Ship To Customer Name" or "Ship Customer Name".
+ * Scans the text for all "Customer Name:" occurrences and filters out those
+ * preceded by "Ship To" or "Ship" on the previous line or same context.
+ */
+function extractCustomerName(text: string): string {
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim()
+    // Must contain "Customer Name" with optional colon
+    if (!/Customer\s*Name\s*:/.test(line)) continue
+    // Skip if this line contains "Ship To" or "Ship" before "Customer Name"
+    if (/Ship\s*(To\s*)?Customer\s*Name/i.test(line)) continue
+    // Check previous line for "Ship To" / "Ship" (PDF may split across lines)
+    if (i > 0 && /^Ship(\s*To)?$/i.test(lines[i - 1].trim())) continue
+    // Value might be on same line after colon, or on a subsequent line
+    const afterColon = line.replace(/.*Customer\s*Name\s*:\s*/, '').trim()
+    if (afterColon) return normalize(afterColon)
+    // Value on next non-empty line
+    for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+      const val = lines[j].trim()
+      if (val && val !== ':') return normalize(val)
+    }
+  }
+  return ''
 }
 
 /**
@@ -96,12 +167,16 @@ function extractItems(text: string): POItem[] {
     const cartonMatch = segment.match(/(\d+)\s*(?:EA|SET|PC)\s*\/\s*MASTER CARTON/)
     const 外箱 = cartonMatch ? parseInt(cartonMatch[1], 10) : null
 
+    // Detect JD label: <FC>JDHL-0PL in item segment
+    const hasJDLabel = segment.includes('JDHL-0PL')
+
     items.push({
       货号: m.partNo,
       PO走货期: m.date,
       数量: parseInt(m.qty.replace(/,/g, ''), 10),
       factoryCode,
       外箱,
+      hasJDLabel,
     })
   }
 
@@ -154,7 +229,12 @@ export async function extractPO(buffer: Buffer, filename: string): Promise<PODat
   const tomyPO = extractField(text, 'Purchase Order No') ?? ''
   const customerPO = extractField(text, 'Customer PO No') ?? ''
   const handleBy = extractField(text, 'Handle By') ?? ''
-  const customerName = extractField(text, 'Customer Name') ?? ''
+  // Ship To Customer Name (specific label, no collision)
+  const shipToCustomerName = extractField(text, 'Ship To Customer Name')
+    ?? extractField(text, 'Ship Customer Name') ?? ''
+  // Customer Name: find "Customer Name:" NOT preceded by "Ship To" or "Ship" on same line
+  // Scan all matches and pick the one that isn't part of "Ship To/Ship Customer Name"
+  const customerName = extractCustomerName(text)
   const destCountry = extractField(text, 'Port of Discharge / Destination Country') ?? ''
 
   // Extract all line items
@@ -163,11 +243,14 @@ export async function extractPO(buffer: Buffer, filename: string): Promise<PODat
   // Extract QC/remarks text for 箱唛資料 rule evaluation
   const qcInstructions = extractQCInstructions(text)
 
+  console.log(`[pdfExtractor] ${filename}: customerName="${customerName}", shipToCustomerName="${shipToCustomerName}"`)
+
   return {
     tomyPO,
     customerPO,
     handleBy,
     customerName,
+    shipToCustomerName,
     destCountry,
     items,
     sourceFile: filename,

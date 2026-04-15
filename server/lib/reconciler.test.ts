@@ -9,6 +9,7 @@ function makePOData(overrides: Partial<POData> & { items?: POItem[] } = {}): POD
     customerPO: 'CUST-001',
     handleBy: 'Alice',
     customerName: 'TOMY',
+    shipToCustomerName: 'TOMY UK CO LTD',
     destCountry: 'BELGIUM',
     items: overrides.items ?? [makeItem()],
     sourceFile: 'test.pdf',
@@ -25,6 +26,7 @@ function makeItem(overrides: Partial<POItem> = {}): POItem {
     数量: 1000,
     factoryCode: 'RR01',
     外箱: 6,
+    hasJDLabel: false,
     ...overrides,
   }
 }
@@ -71,15 +73,17 @@ describe('reconcile', () => {
       expect(result.unmatchedPOItems[0].tomyPO).toBe('T999')
     })
 
-    it('flags ambiguous when duplicate 货号 within same PO', () => {
-      const item1 = makeItem({ 货号: 'DUP' })
-      const item2 = makeItem({ 货号: 'DUP' })
+    it('matches first duplicate 货号 to schedule row by 数量, second becomes unmatched', () => {
+      const item1 = makeItem({ 货号: 'DUP', 数量: 100 })
+      const item2 = makeItem({ 货号: 'DUP', 数量: 200 })
       const po = makePOData({ items: [item1, item2] })
-      const row = makeRow({ 货号: 'DUP' })
+      const row = makeRow({ 货号: 'DUP', 数量: 200 })
       const result = reconcile([po], [row])
-      expect(result.ambiguousPOItems).toHaveLength(1)
-      expect(result.ambiguousPOItems[0].货号).toBe('DUP')
-      expect(result.ambiguousPOItems[0].count).toBe(2)
+      // item2 matches by 数量, item1 becomes unmatched
+      expect(result.matched).toHaveLength(1)
+      expect(result.matched[0].mismatches.find(m => m.field === '数量')).toBeUndefined()
+      expect(result.unmatchedPOItems).toHaveLength(1)
+      expect(result.ambiguousPOItems).toHaveLength(0)
     })
   })
 
@@ -108,8 +112,8 @@ describe('reconcile', () => {
 
   // COMP-03: customerName text comparison with normalize
   describe('COMP-03: customerName comparison', () => {
-    it('ignores whitespace differences in customerName', () => {
-      const po = makePOData({ customerName: '  TOMY  ' })
+    it('ignores whitespace differences in shipToCustomerName', () => {
+      const po = makePOData({ shipToCustomerName: '  TOMY  ' })
       const row = makeRow({ 第三客户名称: 'TOMY' })
       const result = reconcile([po], [row])
       const mismatch = result.matched[0].mismatches.find(m => m.field === '第三客户名称')
@@ -268,8 +272,8 @@ describe('reconcile', () => {
       expect(mismatch).toBeUndefined()
     })
 
-    it('customerName="OTHER" generates "待定"', () => {
-      const po = makePOData({ customerName: 'OTHER', qcInstructions: '' })
+    it('shipToCustomerName without TOMY generates "待定"', () => {
+      const po = makePOData({ shipToCustomerName: 'OTHER CO LTD', qcInstructions: '' })
       const row = makeRow({ 箱唛资料: '待定' })
       const result = reconcile([po], [row])
       const mismatch = result.matched[0].mismatches.find(m => m.field === '箱唛资料')
@@ -284,9 +288,9 @@ describe('reconcile', () => {
       expect(mismatch).toBeUndefined()
     })
 
-    it('qcInstructions contains EU shipments text → appends "+欧盟联盟"', () => {
+    it('qcInstructions contains EU shipments text → appends "+欧盟信息"', () => {
       const po = makePOData({ customerName: 'TOMY', qcInstructions: 'For EU shipments special marking required' })
-      const row = makeRow({ 箱唛资料: '标准唛+欧盟联盟' })
+      const row = makeRow({ 箱唛资料: '标准唛+欧盟信息' })
       const result = reconcile([po], [row])
       const mismatch = result.matched[0].mismatches.find(m => m.field === '箱唛资料')
       expect(mismatch).toBeUndefined()

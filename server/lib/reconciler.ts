@@ -22,6 +22,18 @@ const COUNTRY_MAP: Record<string, string> = {
   'AUS': '澳大利亚',
   'INDONESIA': '印尼',
   'CHINA': '中国',
+  'POLAND': '波兰',
+  'POL': '波兰',
+  'URUGUAY': '乌拉圭',
+  'FRANCE': '法国',
+  'GERMANY': '德国',
+  'JAPAN': '日本',
+  'KOREA': '韩国',
+  'SOUTH KOREA': '韩国',
+  'CANADA': '加拿大',
+  'NETHERLANDS': '荷兰',
+  'SPAIN': '西班牙',
+  'ITALY': '意大利',
 }
 
 /**
@@ -46,16 +58,16 @@ function buildScheduleIndex(rows: ScheduleRow[]): Map<string, ScheduleRow[]> {
  * Generate the expected 箱唛资料 value from business rules:
  * - customerName is "TOMY" → base is "标准唛", otherwise "待定"
  * - qcInstructions contains "TTT" → append "+TTT"
- * - qcInstructions contains EU shipments text → append "+欧盟联盟"
+ * - qcInstructions contains EU shipments text → append "+欧盟信息"
  */
-function generate箱唛资料(customerName: string, qcInstructions: string): string {
-  const base = normalize(customerName).toUpperCase() === 'TOMY' ? '标准唛' : '待定'
+function generate箱唛资料(shipToCustomerName: string, qcInstructions: string): string {
+  const base = normalize(shipToCustomerName).toUpperCase().includes('TOMY') ? '标准唛' : '待定'
   let result = base
   if (qcInstructions.includes('TTT')) {
     result += '+TTT'
   }
   if (/For\s+EU\s+shipments?/i.test(qcInstructions) || qcInstructions.includes('欧盟')) {
-    result += '+欧盟联盟'
+    result += '+欧盟信息'
   }
   return result
 }
@@ -88,17 +100,21 @@ function compareFields(
     })
   }
 
-  // 第三客户名称: normalize text comparison
-  if (normalize(poData.customerName) !== normalize(scheduleRow.第三客户名称)) {
+  // 第三客户名称: compare against Ship To Customer Name
+  if (normalize(poData.shipToCustomerName) !== normalize(scheduleRow.第三客户名称)) {
     mismatches.push({
       field: '第三客户名称',
       scheduleValue: scheduleRow.第三客户名称,
-      poValue: poData.customerName,
+      poValue: poData.shipToCustomerName,
     })
   }
 
-  // 客跟单: normalize text comparison
-  if (normalize(poData.handleBy) !== normalize(scheduleRow.客跟单)) {
+  // 客跟单: PO has "Last, First" format, schedule has first name only
+  const scheduleHandler = normalize(scheduleRow.客跟单)
+  const poHandler = normalize(poData.handleBy)
+  // Extract first name from "Last, First" format
+  const poFirstName = poHandler.includes(',') ? normalize(poData.handleBy.split(',').pop()!) : poHandler
+  if (poHandler !== scheduleHandler && poFirstName !== scheduleHandler) {
     mismatches.push({
       field: '客跟单',
       scheduleValue: scheduleRow.客跟单,
@@ -159,6 +175,7 @@ function compareFields(
 
   // PO走货期: parse PO string with date-fns, compare year/month/day against schedule Date
   const poDate = parse(poItem.PO走货期, 'd MMM yyyy', new Date())
+  console.log(`[compare] PO走货期 PO="${poItem.PO走货期}" parsed=${poDate.toISOString()} sched=${scheduleRow.PO走货期} schedType=${typeof scheduleRow.PO走货期} isDate=${scheduleRow.PO走货期 instanceof Date}`)
   if (!isNaN(poDate.getTime())) {
     const schedDate = scheduleRow.PO走货期
     if (
@@ -176,13 +193,25 @@ function compareFields(
   }
 
   // 箱唛资料: generate expected value from rules, compare against schedule value
-  const expected箱唛 = generate箱唛资料(poData.customerName, poData.qcInstructions)
+  const expected箱唛 = generate箱唛资料(poData.shipToCustomerName, poData.qcInstructions)
   if (normalize(expected箱唛) !== normalize(scheduleRow.箱唛资料)) {
     mismatches.push({
       field: '箱唛资料',
       scheduleValue: scheduleRow.箱唛资料,
       poValue: expected箱唛,
     })
+  }
+
+  // 客贴纸: if PO has JD label, schedule should have it noted (case-insensitive)
+  if (poItem.hasJDLabel) {
+    const stickerNote = normalize(scheduleRow.客贴纸).toLowerCase()
+    if (!stickerNote || !stickerNote.includes('jd')) {
+      mismatches.push({
+        field: '客贴纸',
+        scheduleValue: scheduleRow.客贴纸 ?? '(空)',
+        poValue: '有JD贴纸',
+      })
+    }
   }
 
   return mismatches
@@ -211,45 +240,44 @@ export function reconcile(
   const scheduleIndex = buildScheduleIndex(scheduleRows)
 
   for (const poData of poDataList) {
-    // Detect duplicate 货号 within the same PO
-    const goodsNoCounts = new Map<string, number>()
-    for (const item of poData.items) {
-      const key = normalize(item.货号)
-      goodsNoCounts.set(key, (goodsNoCounts.get(key) ?? 0) + 1)
-    }
+    // Track which schedule rows have already been claimed by a PO item
+    const claimedScheduleRows = new Set<number>()
+    // Track which PO item indices have been matched
+    const matchedItemIndices = new Set<number>()
 
-    // Identify unique 货号 keys that have duplicates
-    const ambiguousKeys = new Set<string>()
-    const seenAmbiguous = new Set<string>()
-    for (const [key, count] of goodsNoCounts.entries()) {
-      if (count > 1) {
-        ambiguousKeys.add(key)
+    // Pass 1: match items with exact 数量 first (best disambiguation)
+    for (let i = 0; i < poData.items.length; i++) {
+      const item = poData.items[i]
+      const compositeKey = normalize(poData.tomyPO) + ':' + normalize(item.货号)
+      const candidateRows = scheduleIndex.get(compositeKey)
+      if (!candidateRows) continue
+
+      const availableRows = candidateRows.filter(r => !claimedScheduleRows.has(r.rowIndex))
+      const exactQtyMatch = availableRows.find(r => r.数量 === item.数量)
+      if (exactQtyMatch) {
+        claimedScheduleRows.add(exactQtyMatch.rowIndex)
+        matchedItemIndices.add(i)
+        matched.push({
+          scheduleRowIndex: exactQtyMatch.rowIndex,
+          tomyPO: poData.tomyPO,
+          货号: item.货号,
+          status: 'matched',
+          mismatches: compareFields(poData, item, exactQtyMatch),
+          dateCode: generateDateCode(item.PO走货期, item.factoryCode),
+          sourceFile: poData.sourceFile,
+          hasJDLabel: item.hasJDLabel,
+        })
       }
     }
 
-    for (const item of poData.items) {
-      const normalizedGoodsNo = normalize(item.货号)
-
-      // Check for ambiguous (duplicate) 货号 within this PO
-      if (ambiguousKeys.has(normalizedGoodsNo)) {
-        if (!seenAmbiguous.has(normalizedGoodsNo)) {
-          seenAmbiguous.add(normalizedGoodsNo)
-          ambiguousPOItems.push({
-            tomyPO: poData.tomyPO,
-            货号: item.货号,
-            sourceFile: poData.sourceFile,
-            count: goodsNoCounts.get(normalizedGoodsNo)!,
-          })
-        }
-        continue // skip ambiguous items — do not match them
-      }
-
-      // Look up in schedule index
-      const compositeKey = normalize(poData.tomyPO) + ':' + normalizedGoodsNo
+    // Pass 2: match remaining items to first available schedule row
+    for (let i = 0; i < poData.items.length; i++) {
+      if (matchedItemIndices.has(i)) continue
+      const item = poData.items[i]
+      const compositeKey = normalize(poData.tomyPO) + ':' + normalize(item.货号)
       const candidateRows = scheduleIndex.get(compositeKey)
 
       if (!candidateRows || candidateRows.length === 0) {
-        // No match found
         unmatchedPOItems.push({
           tomyPO: poData.tomyPO,
           货号: item.货号,
@@ -260,10 +288,21 @@ export function reconcile(
         continue
       }
 
-      // Use the first matching row (multiple schedule rows with same key is unusual)
-      const scheduleRow = candidateRows[0]
+      const availableRows = candidateRows.filter(r => !claimedScheduleRows.has(r.rowIndex))
+      if (availableRows.length === 0) {
+        unmatchedPOItems.push({
+          tomyPO: poData.tomyPO,
+          货号: item.货号,
+          sourceFile: poData.sourceFile,
+          poItem: item,
+          poData,
+        })
+        continue
+      }
 
-      const matchResult: RowMatchResult = {
+      const scheduleRow = availableRows[0]
+      claimedScheduleRows.add(scheduleRow.rowIndex)
+      matched.push({
         scheduleRowIndex: scheduleRow.rowIndex,
         tomyPO: poData.tomyPO,
         货号: item.货号,
@@ -271,9 +310,8 @@ export function reconcile(
         mismatches: compareFields(poData, item, scheduleRow),
         dateCode: generateDateCode(item.PO走货期, item.factoryCode),
         sourceFile: poData.sourceFile,
-      }
-
-      matched.push(matchResult)
+        hasJDLabel: item.hasJDLabel,
+      })
     }
   }
 

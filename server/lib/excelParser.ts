@@ -6,6 +6,8 @@ import type { ScheduleRow } from '../types/index.js'
 const COLUMN_ALIASES: Record<string, string[]> = {
   tomyPO: ['Tomy PO', 'TOMY PO'],
   customerPO: ['Cust. PO NO.', 'CUSTOMER PO'],
+  diSanKeHu: ['第三客户名称', '客名'],
+  poZouHuoQi: ['PO走货期', '走货期'],
 }
 
 /**
@@ -70,8 +72,31 @@ export async function parseScheduleExcel(buffer: Buffer): Promise<ScheduleRow[]>
   const workbook = new ExcelJS.Workbook()
   await workbook.xlsx.load(buffer)
 
-  const ws = workbook.getWorksheet('总排期')
-  if (!ws) throw new Error('Sheet 总排期 not found in workbook')
+  // Try known sheet name aliases in order
+  const SHEET_CANDIDATES = ['总排期', '排期', 'Schedule', 'Sheet1']
+  let ws = workbook.getWorksheet('总排期')
+  if (!ws) {
+    for (const name of SHEET_CANDIDATES) {
+      ws = workbook.getWorksheet(name)
+      if (ws) break
+    }
+  }
+  // Fallback: scan all sheets for one containing a TOMY PO column
+  if (!ws) {
+    const tomyPONames = new Set(['Tomy PO', 'TOMY PO'])
+    for (const sheet of workbook.worksheets) {
+      const headerRow = sheet.getRow(1)
+      let found = false
+      headerRow.eachCell({ includeEmpty: false }, (cell) => {
+        if (tomyPONames.has(String(cell.value ?? '').trim())) found = true
+      })
+      if (found) { ws = sheet; break }
+    }
+  }
+  if (!ws) {
+    const sheetNames = workbook.worksheets.map(s => s.name).join(', ')
+    throw new Error(`Sheet 总排期 not found in workbook (available: ${sheetNames})`)
+  }
 
   // Build column map from row 1 headers
   const headerRow = ws.getRow(1)
@@ -84,15 +109,16 @@ export async function parseScheduleExcel(buffer: Buffer): Promise<ScheduleRow[]>
   // Direct lookup columns (identical names in both files)
   const jieDanQiCol = colMap.get('接单期')
   const guoJiaCol = colMap.get('国家')
-  const diSanKeHuCol = colMap.get('第三客户名称')
+  const diSanKeHuCol = resolveColumn(colMap, COLUMN_ALIASES.diSanKeHu)
   const keGenDanCol = colMap.get('客跟单')
   const huoHaoCol = colMap.get('货号')
   const shuLiangCol = colMap.get('数量')
   const waiXiangCol = colMap.get('外箱')
   const zongXiangShuCol = colMap.get('总箱数')
-  const poZouHuoQiCol = colMap.get('PO走货期')
+  const poZouHuoQiCol = resolveColumn(colMap, COLUMN_ALIASES.poZouHuoQi)
   const riQiMaCol = colMap.get('日期码')
   const xiangMaiZiLiaoCol = colMap.get('箱唛资料')
+  const keTieZhiCol = colMap.get('客贴纸')
 
   const rows: ScheduleRow[] = []
 
@@ -173,6 +199,12 @@ export async function parseScheduleExcel(buffer: Buffer): Promise<ScheduleRow[]>
       ? String(rawXiangMaiZiLiao).trim() || null
       : null
 
+    // Extract 客贴纸
+    const rawKeTieZhi = getCellValue(row, keTieZhiCol)
+    const keTieZhi = rawKeTieZhi !== null && rawKeTieZhi !== undefined
+      ? String(rawKeTieZhi).trim() || null
+      : null
+
     rows.push({
       rowIndex: rowIdx,
       接单期: jieDanQi,
@@ -188,6 +220,7 @@ export async function parseScheduleExcel(buffer: Buffer): Promise<ScheduleRow[]>
       PO走货期: poZouHuoQi,
       日期码: riQiMa,
       箱唛资料: xiangMaiZiLiao,
+      客贴纸: keTieZhi,
     })
   })
 

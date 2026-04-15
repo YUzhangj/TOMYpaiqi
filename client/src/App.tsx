@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Upload, message, Card, Typography, Space, Alert } from 'antd'
+import { Button, Upload, message, Card, Typography, Space, Alert, Table, Tag } from 'antd'
 import { UploadOutlined, FileExcelOutlined, FilePdfOutlined, DownloadOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd'
 import FileStatusList from './components/FileStatusList'
@@ -40,12 +40,29 @@ interface ScheduleResult {
   error?: string
 }
 
+interface MatchDetail {
+  tomyPO: string
+  货号: string
+  sourceFile: string
+  mismatches: Array<{ field: string; scheduleValue: unknown; poValue: unknown }>
+}
+
+interface UnmatchedDetail {
+  tomyPO: string
+  货号: string
+  sourceFile: string
+}
+
 interface ReconciliationSummary {
   matchedCount: number
   unmatchedCount: number
   ambiguousCount: number
   mismatchedFieldCount: number
   errors: string[]
+  details: {
+    matched: MatchDetail[]
+    unmatched: UnmatchedDetail[]
+  }
 }
 
 interface ProcessResponse {
@@ -65,34 +82,84 @@ function ReconciliationCard({
   title: string
   reconciliation: ReconciliationSummary
 }) {
+  const { details } = reconciliation
+
+  // Build table data: matched items (with/without mismatches) + unmatched items
+  const tableData = [
+    ...details.matched.map((m, i) => ({
+      key: `m-${i}`,
+      tomyPO: m.tomyPO,
+      货号: m.货号,
+      sourceFile: m.sourceFile,
+      status: m.mismatches.length > 0 ? 'mismatch' as const : 'ok' as const,
+      mismatches: m.mismatches,
+    })),
+    ...details.unmatched.map((u, i) => ({
+      key: `u-${i}`,
+      tomyPO: u.tomyPO,
+      货号: u.货号,
+      sourceFile: u.sourceFile,
+      status: 'unmatched' as const,
+      mismatches: [] as MatchDetail['mismatches'],
+    })),
+  ]
+
+  const columns = [
+    { title: 'TOMY PO', dataIndex: 'tomyPO', key: 'tomyPO', width: 120 },
+    { title: '货号', dataIndex: '货号', key: '货号', width: 100 },
+    {
+      title: '状态',
+      key: 'status',
+      width: 100,
+      render: (_: unknown, record: (typeof tableData)[0]) => {
+        if (record.status === 'ok') return <Tag color="green">匹配</Tag>
+        if (record.status === 'mismatch') return <Tag color="orange">有差异</Tag>
+        return <Tag color="red">未找到</Tag>
+      },
+    },
+    {
+      title: '差异详情',
+      key: 'mismatches',
+      render: (_: unknown, record: (typeof tableData)[0]) => {
+        if (record.mismatches.length === 0) return record.status === 'unmatched' ? '排期表中无对应行' : '—'
+        return (
+          <Space direction="vertical" size={0}>
+            {record.mismatches.map((mm, i) => (
+              <Text key={i} style={{ fontSize: 12 }}>
+                <Text strong>{mm.field}</Text>: 排期=<Text code>{String(mm.scheduleValue ?? '空')}</Text> PO=<Text code>{String(mm.poValue ?? '空')}</Text>
+              </Text>
+            ))}
+          </Space>
+        )
+      },
+    },
+  ]
+
   return (
-    <Card size="small" title={title} style={{ background: '#f6ffed', borderColor: '#b7eb8f' }}>
-      <Space direction="vertical" size="small">
+    <Card size="small" title={title}>
+      <Space direction="vertical" size="small" style={{ width: '100%' }}>
         <Text>
           核对完成:{' '}
-          <Text strong style={{ color: '#52c41a' }}>
-            {reconciliation.matchedCount}
-          </Text>{' '}
-          项匹配，{' '}
+          <Text strong style={{ color: '#52c41a' }}>{reconciliation.matchedCount}</Text> 项匹配，{' '}
           <Text strong style={{ color: reconciliation.mismatchedFieldCount > 0 ? '#fa8c16' : undefined }}>
             {reconciliation.mismatchedFieldCount}
-          </Text>{' '}
-          个字段不匹配，{' '}
+          </Text> 个字段不匹配，{' '}
           <Text strong style={{ color: reconciliation.unmatchedCount > 0 ? '#ff4d4f' : undefined }}>
             {reconciliation.unmatchedCount}
-          </Text>{' '}
-          项未找到
+          </Text> 项未找到
         </Text>
-        {reconciliation.ambiguousCount > 0 && (
-          <Text type="warning">
-            {reconciliation.ambiguousCount} 个货号存在重复（已跳过）
-          </Text>
-        )}
         {reconciliation.errors.map((e, i) => (
-          <Text key={i} type="danger">
-            {e}
-          </Text>
+          <Text key={i} type="danger">{e}</Text>
         ))}
+        {tableData.length > 0 && (
+          <Table
+            dataSource={tableData}
+            columns={columns}
+            size="small"
+            pagination={false}
+            scroll={{ x: 600 }}
+          />
+        )}
       </Space>
     </Card>
   )
@@ -184,6 +251,15 @@ function App() {
   const errorCount = result?.files.filter((f) => f.status === 'error').length ?? 0
   const totalCount = result?.files.length ?? 0
 
+  // Group POs by factory code
+  const dgPOs = result?.files.filter((f) => f.data?.items[0]?.factoryCode === 'RR01') ?? []
+  const idPOs = result?.files.filter((f) => f.data?.items[0]?.factoryCode === 'RR02') ?? []
+  const unknownPOs = result?.files.filter((f) => {
+    if (f.status === 'error') return true
+    const fc = f.data?.items[0]?.factoryCode
+    return fc !== 'RR01' && fc !== 'RR02'
+  }) ?? []
+
   // Build schedules array for FileStatusList
   const schedules: Array<{ filename: string; status: 'done' | 'error'; rowCount: number; error?: string }> = []
   if (result?.scheduleDg) schedules.push(result.scheduleDg)
@@ -245,17 +321,28 @@ function App() {
 
         {result && (
           <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-            <Text>
-              共处理 <Text strong>{totalCount}</Text> 个PO文件，成功{' '}
-              <Text strong style={{ color: successCount > 0 ? '#52c41a' : undefined }}>
-                {successCount}
-              </Text>{' '}
-              个，失败{' '}
-              <Text strong style={{ color: errorCount > 0 ? '#ff4d4f' : undefined }}>
-                {errorCount}
-              </Text>{' '}
-              个
-            </Text>
+            <Card size="small" title={`PO 文件分类 (共 ${totalCount} 个，成功 ${successCount} 个，失败 ${errorCount} 个)`}>
+              <Space direction="vertical" size="small" style={{ width: '100%' }}>
+                {dgPOs.length > 0 && (
+                  <div>
+                    <Text strong style={{ color: '#1677ff' }}>东莞 RR01 ({dgPOs.length} 个)：</Text>
+                    <Text>{dgPOs.map(f => f.filename).join('、')}</Text>
+                  </div>
+                )}
+                {idPOs.length > 0 && (
+                  <div>
+                    <Text strong style={{ color: '#722ed1' }}>印尼 RR02 ({idPOs.length} 个)：</Text>
+                    <Text>{idPOs.map(f => f.filename).join('、')}</Text>
+                  </div>
+                )}
+                {unknownPOs.length > 0 && (
+                  <div>
+                    <Text strong type="warning">未分类 ({unknownPOs.length} 个)：</Text>
+                    <Text>{unknownPOs.map(f => f.filename).join('、')}</Text>
+                  </div>
+                )}
+              </Space>
+            </Card>
 
             {result.reconciliationDg && (
               <ReconciliationCard

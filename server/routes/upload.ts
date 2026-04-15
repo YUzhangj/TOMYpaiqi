@@ -7,7 +7,7 @@ import { reconcile } from '../lib/reconciler.js'
 import { writeAnnotatedSchedule } from '../lib/excelWriter.js'
 import { buildZipBuffer } from '../lib/zipBuilder.js'
 import { buildSummaryReport } from '../lib/summaryReport.js'
-import type { FileResult, ProcessResponse, POData, ReconciliationResult } from '../types/index.js'
+import type { FileResult, ProcessResponse, POData, ReconciliationResult, ReconciliationSummary } from '../types/index.js'
 
 // Fix multer's Latin-1 decoded filename back to correct UTF-8.
 // Multer decodes multipart filenames as Latin-1 (binary), but browsers send UTF-8.
@@ -43,6 +43,33 @@ function storeOutput(buffer: Buffer): string {
   return sessionId
 }
 
+function buildReconciliationSummary(result: ReconciliationResult): ReconciliationSummary {
+  return {
+    matchedCount: result.matched.length,
+    unmatchedCount: result.unmatchedPOItems.length,
+    ambiguousCount: result.ambiguousPOItems.length,
+    mismatchedFieldCount: result.matched.reduce((sum, m) => sum + m.mismatches.length, 0),
+    errors: result.errors,
+    details: {
+      matched: result.matched.map(m => ({
+        tomyPO: m.tomyPO,
+        货号: m.货号,
+        sourceFile: m.sourceFile,
+        mismatches: m.mismatches.map(mm => ({
+          field: mm.field,
+          scheduleValue: mm.scheduleValue,
+          poValue: mm.poValue,
+        })),
+      })),
+      unmatched: result.unmatchedPOItems.map(u => ({
+        tomyPO: u.tomyPO,
+        货号: u.货号,
+        sourceFile: u.sourceFile,
+      })),
+    },
+  }
+}
+
 // Empty result fallback for optional single-factory submissions
 const emptyResult: ReconciliationResult = {
   matched: [],
@@ -55,7 +82,7 @@ const emptyResult: ReconciliationResult = {
 router.post(
   '/process',
   upload.fields([
-    { name: 'pos', maxCount: 20 },
+    { name: 'pos', maxCount: 100 },
     { name: 'scheduleDg', maxCount: 1 },
     { name: 'scheduleId', maxCount: 1 },
   ]),
@@ -73,14 +100,20 @@ router.post(
     const scheduleDgName = (req.body?.scheduleDgName as string) || ''
     const scheduleIdName = (req.body?.scheduleIdName as string) || ''
 
-    // Process each PO PDF
+    // Process each PO PDF — keep original buffers for ZIP inclusion
     const results: FileResult[] = []
+    const poBuffers: Array<{ filename: string; buffer: Buffer; factoryCode: string | null }> = []
     for (let i = 0; i < poFiles.length; i++) {
       const file = poFiles[i]
       const displayName = poNames[i] || fixFilename(file.originalname)
       try {
         const data = await extractPO(file.buffer, displayName)
         results.push({ filename: displayName, status: 'done', data })
+        poBuffers.push({
+          filename: displayName,
+          buffer: file.buffer,
+          factoryCode: data.items[0]?.factoryCode ?? null,
+        })
       } catch (err) {
         results.push({
           filename: displayName,
@@ -163,35 +196,13 @@ router.post(
         if (dgBuffer !== null && dgScheduleRows !== null) {
           dgResult = reconcile(dgPOs, dgScheduleRows)
           dgExcel = await writeAnnotatedSchedule(dgBuffer, dgResult, dgScheduleRows)
-
-          const dgMismatchedFieldCount = dgResult.matched.reduce(
-            (sum, m) => sum + m.mismatches.length,
-            0
-          )
-          response.reconciliationDg = {
-            matchedCount: dgResult.matched.length,
-            unmatchedCount: dgResult.unmatchedPOItems.length,
-            ambiguousCount: dgResult.ambiguousPOItems.length,
-            mismatchedFieldCount: dgMismatchedFieldCount,
-            errors: dgResult.errors,
-          }
+          response.reconciliationDg = buildReconciliationSummary(dgResult)
         }
 
         if (idBuffer !== null && idScheduleRows !== null) {
           idResult = reconcile(idPOs, idScheduleRows)
           idExcel = await writeAnnotatedSchedule(idBuffer, idResult, idScheduleRows)
-
-          const idMismatchedFieldCount = idResult.matched.reduce(
-            (sum, m) => sum + m.mismatches.length,
-            0
-          )
-          response.reconciliationId = {
-            matchedCount: idResult.matched.length,
-            unmatchedCount: idResult.unmatchedPOItems.length,
-            ambiguousCount: idResult.ambiguousPOItems.length,
-            mismatchedFieldCount: idMismatchedFieldCount,
-            errors: idResult.errors,
-          }
+          response.reconciliationId = buildReconciliationSummary(idResult)
         }
 
         // Build summary report and ZIP
@@ -200,6 +211,16 @@ router.post(
         const zipEntries: Array<{ name: string; buffer: Buffer }> = []
         if (dgExcel) zipEntries.push({ name: 'DG/东莞排期核对结果.xlsx', buffer: dgExcel })
         if (idExcel) zipEntries.push({ name: 'ID/印尼排期核对结果.xlsx', buffer: idExcel })
+
+        // Add original PO PDFs to their factory folders
+        for (const po of poBuffers) {
+          if (po.factoryCode === 'RR01') {
+            zipEntries.push({ name: `DG/PO/${po.filename}`, buffer: po.buffer })
+          } else if (po.factoryCode === 'RR02') {
+            zipEntries.push({ name: `ID/PO/${po.filename}`, buffer: po.buffer })
+          }
+        }
+
         zipEntries.push({ name: '核对汇总报告.txt', buffer: Buffer.from(summaryText, 'utf-8') })
 
         const zipBuffer = await buildZipBuffer(zipEntries)
@@ -209,24 +230,13 @@ router.post(
       } catch (err) {
         // Reconciliation failure is non-fatal: still return parse results
         const errMsg = err instanceof Error ? err.message : 'Reconciliation failed'
-        if (dgBuffer !== null) {
-          response.reconciliationDg = {
-            matchedCount: 0,
-            unmatchedCount: 0,
-            ambiguousCount: 0,
-            mismatchedFieldCount: 0,
-            errors: [errMsg],
-          }
+        const emptyErrorSummary: ReconciliationSummary = {
+          matchedCount: 0, unmatchedCount: 0, ambiguousCount: 0,
+          mismatchedFieldCount: 0, errors: [errMsg],
+          details: { matched: [], unmatched: [] },
         }
-        if (idBuffer !== null) {
-          response.reconciliationId = {
-            matchedCount: 0,
-            unmatchedCount: 0,
-            ambiguousCount: 0,
-            mismatchedFieldCount: 0,
-            errors: [errMsg],
-          }
-        }
+        if (dgBuffer !== null) response.reconciliationDg = { ...emptyErrorSummary }
+        if (idBuffer !== null) response.reconciliationId = { ...emptyErrorSummary }
         response.outputReady = false
       }
     }

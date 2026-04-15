@@ -73,6 +73,7 @@ const matchResultWithMismatch: RowMatchResult = {
   ],
   dateCode: 'B2826RR01',
   sourceFile: 'PO-001.pdf',
+  hasJDLabel: true,
 }
 
 /** A RowMatchResult for row 3 — no mismatches, has dateCode, cell already has a value */
@@ -84,6 +85,7 @@ const matchResultNoMismatch: RowMatchResult = {
   mismatches: [],
   dateCode: 'B2826RR02', // should NOT be written — cell already has 'B2826RR01'
   sourceFile: 'PO-001.pdf',
+  hasJDLabel: false,
 }
 
 /** A RowMatchResult for row 4 — no mismatches, dateCode, empty cell */
@@ -95,6 +97,7 @@ const matchResultEmptyDateCode: RowMatchResult = {
   mismatches: [],
   dateCode: 'C2826RR01',
   sourceFile: 'PO-002.pdf',
+  hasJDLabel: false,
 }
 
 const scheduleRows: ScheduleRow[] = [

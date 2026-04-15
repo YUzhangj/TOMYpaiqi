@@ -9,6 +9,8 @@ import type {
 const COLUMN_ALIASES: Record<string, string[]> = {
   tomyPO: ['Tomy PO', 'TOMY PO'],
   customerPO: ['Cust. PO NO.', 'CUSTOMER PO'],
+  diSanKeHu: ['第三客户名称', '客名'],
+  poZouHuoQi: ['PO走货期', '走货期'],
 }
 
 /**
@@ -85,19 +87,23 @@ export async function writeAnnotatedSchedule(
   const customerPOCol = resolveColumn(colMap, COLUMN_ALIASES.customerPO)
   const dateCodeCol = colMap.get('日期码')
 
+  // Resolve 客贴纸 column for JD label auto-fill
+  const stickerNoteCol = colMap.get('客贴纸')
+
   // All comparison field names → column indices
   // These must match FieldMismatch.field values produced by reconciler
   const fieldColMap: Record<string, number | undefined> = {
     '国家': colMap.get('国家'),
-    '第三客户名称': colMap.get('第三客户名称'),
+    '第三客户名称': resolveColumn(colMap, COLUMN_ALIASES.diSanKeHu),
     '客跟单': colMap.get('客跟单'),
     'TOMY PO': tomyPOCol,
     'CUSTOMER PO': customerPOCol,
     '货号': colMap.get('货号'),
     '数量': colMap.get('数量'),
     '外箱': colMap.get('外箱'),
-    'PO走货期': colMap.get('PO走货期'),
+    'PO走货期': resolveColumn(colMap, COLUMN_ALIASES.poZouHuoQi),
     '箱唛资料': colMap.get('箱唛资料'),
+    '客贴纸': stickerNoteCol,
   }
 
   // Add status column header
@@ -116,6 +122,11 @@ export async function writeAnnotatedSchedule(
     matchedPONumbers.add(m.tomyPO.trim().toLowerCase())
   }
 
+  // Debug: log matched row indices
+  console.log(`[excelWriter] Total matched rows: ${result.matched.length}`)
+  console.log(`[excelWriter] Matched row indices: ${result.matched.map(m => m.scheduleRowIndex).join(', ')}`)
+  console.log(`[excelWriter] Total sheet rows: ${ws.rowCount}`)
+
   // Apply styling to each matched row
   for (const matchResult of result.matched) {
     const row = ws.getRow(matchResult.scheduleRowIndex)
@@ -124,11 +135,12 @@ export async function writeAnnotatedSchedule(
     const mismatchFields = new Set(matchResult.mismatches.map((m) => m.field))
 
     // Apply green to all data cells first, then red to mismatched cells
+    // Use spread to create new style objects, avoiding shared style mutation
     const colCount = ws.columnCount // includes status column already added
     for (let c = 1; c <= colCount - 1; c++) {
       // skip status column
       const cell = row.getCell(c)
-      cell.fill = GREEN_FILL
+      cell.style = { ...cell.style, fill: { ...GREEN_FILL } }
     }
 
     // Apply red fill + note to mismatched cells
@@ -136,7 +148,7 @@ export async function writeAnnotatedSchedule(
       const colIdx = fieldColMap[mismatch.field]
       if (colIdx === undefined) continue
       const cell = row.getCell(colIdx)
-      cell.fill = RED_FILL
+      cell.style = { ...cell.style, fill: { ...RED_FILL } }
       cell.note = `PO value: ${mismatch.poValue}`
     }
 
@@ -146,6 +158,17 @@ export async function writeAnnotatedSchedule(
       const currentVal = dateCell.value
       if (currentVal === null || currentVal === undefined || String(currentVal).trim() === '') {
         dateCell.value = matchResult.dateCode
+      }
+    }
+
+    // Auto-fill 客贴纸: if PO has JD label and schedule cell is empty → fill + red highlight
+    if (matchResult.hasJDLabel && stickerNoteCol !== undefined) {
+      const stickerCell = row.getCell(stickerNoteCol)
+      const currentVal = String(stickerCell.value ?? '').trim()
+      if (currentVal === '') {
+        stickerCell.value = '有JD贴纸'
+        stickerCell.style = { ...stickerCell.style, fill: { ...RED_FILL } }
+        stickerCell.note = 'PO含有JD标记，排期漏填，已自动补填'
       }
     }
 
@@ -185,7 +208,7 @@ export async function writeAnnotatedSchedule(
 
     // Apply yellow fill to all cells
     for (let c = 1; c <= statusColIdx; c++) {
-      appendedRow.getCell(c).fill = YELLOW_FILL
+      appendedRow.getCell(c).style = { ...appendedRow.getCell(c).style, fill: { ...YELLOW_FILL } }
     }
   }
 

@@ -4,6 +4,7 @@ export interface POItem {
   数量: number          // Quantity
   factoryCode: string   // "RR01" or "RR02"
   外箱: number | null   // Carton packing (N EA/SET per MASTER CARTON)
+  hasJDLabel: boolean   // true if item segment contains <FC>JDHL-0PL
 }
 
 export interface POData {
@@ -11,6 +12,7 @@ export interface POData {
   customerPO: string        // Customer PO No
   handleBy: string          // Handle By
   customerName: string      // Customer Name from Shipment Info
+  shipToCustomerName: string // Ship To Customer Name (used for 箱唛资料 rule)
   destCountry: string       // Port of Discharge / Destination Country (English)
   items: POItem[]           // One per SKU line in the PO
   sourceFile: string        // Original filename
@@ -32,6 +34,7 @@ export interface ScheduleRow {
   PO走货期: Date | null
   日期码: string | null
   箱唛资料: string | null
+  客贴纸: string | null
 }
 
 export interface FileResult {
@@ -55,22 +58,35 @@ export interface ProcessResponse {
     rowCount: number
     error?: string
   } | null
-  reconciliationDg?: {
-    matchedCount: number
-    unmatchedCount: number
-    ambiguousCount: number
-    mismatchedFieldCount: number
-    errors: string[]
-  }
-  reconciliationId?: {
-    matchedCount: number
-    unmatchedCount: number
-    ambiguousCount: number
-    mismatchedFieldCount: number
-    errors: string[]
-  }
+  reconciliationDg?: ReconciliationSummary
+  reconciliationId?: ReconciliationSummary
   outputReady?: boolean
   sessionId?: string
+}
+
+export interface MatchDetail {
+  tomyPO: string
+  货号: string
+  sourceFile: string
+  mismatches: Array<{ field: string; scheduleValue: unknown; poValue: unknown }>
+}
+
+export interface UnmatchedDetail {
+  tomyPO: string
+  货号: string
+  sourceFile: string
+}
+
+export interface ReconciliationSummary {
+  matchedCount: number
+  unmatchedCount: number
+  ambiguousCount: number
+  mismatchedFieldCount: number
+  errors: string[]
+  details: {
+    matched: MatchDetail[]
+    unmatched: UnmatchedDetail[]
+  }
 }
 
 export interface FieldMismatch {
@@ -87,6 +103,7 @@ export interface RowMatchResult {
   mismatches: FieldMismatch[]
   dateCode: string | null
   sourceFile: string
+  hasJDLabel: boolean
 }
 
 export interface ReconciliationResult {
