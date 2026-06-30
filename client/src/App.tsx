@@ -71,6 +71,7 @@ interface ProcessResponse {
   scheduleId: ScheduleResult | null
   reconciliationDg?: ReconciliationSummary
   reconciliationId?: ReconciliationSummary
+  reconciliationRrm?: ReconciliationSummary
   outputReady?: boolean
   sessionId?: string
 }
@@ -254,10 +255,11 @@ function App() {
   // Group POs by factory code
   const dgPOs = result?.files.filter((f) => f.data?.items[0]?.factoryCode === 'RR01') ?? []
   const idPOs = result?.files.filter((f) => f.data?.items[0]?.factoryCode === 'RR02') ?? []
+  const rrmPOs = result?.files.filter((f) => f.data?.items[0]?.factoryCode === 'RR03') ?? []
   const unknownPOs = result?.files.filter((f) => {
     if (f.status === 'error') return true
     const fc = f.data?.items[0]?.factoryCode
-    return fc !== 'RR01' && fc !== 'RR02'
+    return fc !== 'RR01' && fc !== 'RR02' && fc !== 'RR03'
   }) ?? []
 
   // Build schedules array for FileStatusList
@@ -331,8 +333,14 @@ function App() {
                 )}
                 {idPOs.length > 0 && (
                   <div>
-                    <Text strong style={{ color: '#722ed1' }}>印尼 RR02 ({idPOs.length} 个)：</Text>
+                    <Text strong style={{ color: '#722ed1' }}>印尼RRI RR02 ({idPOs.length} 个)：</Text>
                     <Text>{idPOs.map(f => f.filename).join('、')}</Text>
+                  </div>
+                )}
+                {rrmPOs.length > 0 && (
+                  <div>
+                    <Text strong style={{ color: '#eb2f96' }}>印尼RRM RR03 ({rrmPOs.length} 个)：</Text>
+                    <Text>{rrmPOs.map(f => f.filename).join('、')}</Text>
                   </div>
                 )}
                 {unknownPOs.length > 0 && (
@@ -353,8 +361,15 @@ function App() {
 
             {result.reconciliationId && (
               <ReconciliationCard
-                title="印尼 (RR02) 核对结果"
+                title="印尼RRI (RR02) 核对结果"
                 reconciliation={result.reconciliationId}
+              />
+            )}
+
+            {result.reconciliationRrm && (
+              <ReconciliationCard
+                title="印尼RRM (RR03) 核对结果"
+                reconciliation={result.reconciliationRrm}
               />
             )}
 
